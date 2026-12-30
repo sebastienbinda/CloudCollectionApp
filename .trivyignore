@@ -1,0 +1,4 @@
+# Faux positif provenant du SBOM de python:3.15-slim : setuptools 70.3.0
+# n'est pas present dans l'image finale, car setuptools est supprime apres
+# l'installation des dependances. Verification : importlib ne le trouve pas.
+CVE-2025-47273
