@@ -24,6 +24,10 @@ class GameImageServiceTest(unittest.TestCase):
         """Les noms accentues produisent un chemin stable et lisible."""
         self.assertEqual("zelda-ete-2026", GameImageService._slugify("Zelda : Été 2026", 12))
 
+    def test_heic_extension_is_validated_by_content_not_browser_mime(self):
+        """Un MIME HEIC variable ne bloque pas un fichier dont le contenu sera decode."""
+        self.assertTrue(GameImageService._is_allowed_mime_type("heic", "image/x-heic"))
+
     def test_payload_exposes_shared_game_image_metadata(self):
         """Le payload ne contient pas de chemin de fichier prive."""
         payload = GameImageService._payload({
