@@ -117,6 +117,10 @@ library vulnerabilities and fails for fixed vulnerabilities rated `HIGH` or
 `CRITICAL`. Vulnerabilities without an available fix are ignored so that the
 pipeline does not block on an upstream issue that cannot yet be remediated.
 
+The backend Dockerfile upgrades the Debian packages after refreshing the package
+index, before installing LibreOffice and the application. This keeps the
+runtime system packages current when the image is rebuilt.
+
 The scan writes one SARIF report per image and sends it to GitHub Code Scanning.
 The repository must have Code Scanning enabled and the workflow has
 `security-events: write` permission for the reports to appear in the Security
