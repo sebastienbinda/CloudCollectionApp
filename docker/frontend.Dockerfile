@@ -8,7 +8,7 @@
 # Date de creation : 2026-05-03
 # Auteurs : Codex et Binda Sébastien
 #
-FROM node:20-alpine AS build
+FROM node:26-alpine AS build
 
 WORKDIR /app
 
