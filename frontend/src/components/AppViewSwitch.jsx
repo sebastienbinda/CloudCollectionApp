@@ -387,6 +387,7 @@ class AppViewSwitch {
         title={title}
         subtitle={subtitle}
         listState={listState}
+        isGameList={listState === props.libraryGames}
         onBackToLibrary={props.openLibrary}
         onRowClick={
           listState === props.libraryGames
