@@ -82,10 +82,12 @@ audit, frontend tests, frontend dependency audit and frontend build always run
 before Docker publication.
 
 For branch push events, the workflow reads GitHub's event payload first so that
-file deletions and multi-commit branch pushes are detected reliably. It falls
-back to Git diff commands when the payload does not contain changed paths. For
-release tags, the workflow may compare the tagged commit with the previous
-release tag when a publication job needs changed-file decisions.
+file deletions and multi-commit branch pushes are detected reliably. It uses a
+Git diff only when the `before` and `after` commits are available locally; when
+the `before` commit is absent, it keeps the event-payload result and falls back
+to the target commit tree only when that result is empty. For release tags, the
+workflow may compare the tagged commit with the previous release tag when a
+publication job needs changed-file decisions.
 
 The `docker-images` job depends on backend tests, backend dependency audit,
 frontend tests, frontend dependency audit, the frontend build and the Docker

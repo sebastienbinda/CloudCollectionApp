@@ -81,13 +81,13 @@ jobs:
               jq -r '.commits[]? | (.added[]?, .modified[]?, .removed[]?)' "${GITHUB_EVENT_PATH}" \
                 | awk 'NF && !seen[$0]++' > "${changed_files_file}"
 
-              if [[ -z "${before}" || "${before}" == "0000000000000000000000000000000000000000" ]]; then
-                if [[ ! -s "${changed_files_file}" ]]; then
-                  git diff-tree --no-commit-id --name-only --root -r "${after}" > "${changed_files_file}"
-                fi
-              else
+              if [[ -n "${before}" && "${before}" != "0000000000000000000000000000000000000000" ]] \
+                && git cat-file -e "${before}^{commit}" 2>/dev/null \
+                && git cat-file -e "${after}^{commit}" 2>/dev/null; then
                 git diff --name-only "${before}" "${after}" >> "${changed_files_file}"
                 sort -u "${changed_files_file}" -o "${changed_files_file}"
+              elif [[ ! -s "${changed_files_file}" ]]; then
+                git diff-tree --no-commit-id --name-only --root -r "${after}" > "${changed_files_file}"
               fi
             fi
 
