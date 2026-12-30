@@ -12,6 +12,9 @@
  *
  * Description : page publique generique des listes Bibliotheque.
  */
+import { useState } from "react";
+import GameDisplayModeToggle from "./GameDisplayModeToggle";
+import GameVisualGrid from "./GameVisualGrid";
 import PageLayout from "./PageLayout";
 import ProgressBar from "./ProgressBar";
 import TableComponent from "./TableComponent";
@@ -46,7 +49,9 @@ function LibraryEntityListView({
   onOpenConfiguration,
   onLogout,
   onBackToLibrary,
+  isGameList = false,
 }) {
+  const [gameDisplayMode, setGameDisplayMode] = useState("visual");
   const renderValidationRowSelection = (row) => {
     const workflow = listState.validationWorkflow;
     const isWaitingValidation = String(row.status || "").toUpperCase() === "WAITING_VALIDATION";
@@ -183,6 +188,12 @@ function LibraryEntityListView({
           ) : null}
         </form>
 
+        {isGameList ? (
+          <div className="gameListToolbar libraryListDisplayToolbar">
+            <GameDisplayModeToggle value={gameDisplayMode} onChange={setGameDisplayMode} />
+          </div>
+        ) : null}
+
         {listState.validationWorkflow ? (
           <div className="libraryValidationToolbar">
             <label className="libraryValidationSelectAll">
@@ -236,7 +247,16 @@ function LibraryEntityListView({
           <p>Aucune donnee a afficher.</p>
         ) : null}
 
-        {listState.rows.length > 0 ? (
+        {listState.rows.length > 0 && isGameList && gameDisplayMode === "visual" ? (
+          <GameVisualGrid
+            games={listState.rows}
+            source="library"
+            onOpenGameDetail={onRowClick}
+            renderCardActions={resolvedRenderRowActions}
+          />
+        ) : null}
+
+        {listState.rows.length > 0 && (!isGameList || gameDisplayMode !== "visual") ? (
           <TableComponent
             rows={listState.rows}
             columns={listState.columns}

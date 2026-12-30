@@ -16,6 +16,7 @@ import {
 } from "../collectionUtils";
 import CollectionGamesTable from "./CollectionGamesTable";
 import EditGameDialog from "./EditGameDialog";
+import GameDisplayModeToggle from "./GameDisplayModeToggle";
 import PageLayout from "./PageLayout";
 import ProgressBar from "./ProgressBar";
 import SortIcon from "./SortIcon";
@@ -78,6 +79,7 @@ function PlatformDetailView({
   editingGame,
 }) {
   const [isMobileSortMenuOpen, setIsMobileSortMenuOpen] = useState(false);
+  const [gameDisplayMode, setGameDisplayMode] = useState("visual");
   const isAllPlatformsSelected = !selectedPlatform;
   const allPlatformsStats = buildAllPlatformsStats(platforms, games);
   const displayedPlatformStats = selectedPlatformStats
@@ -201,8 +203,10 @@ function PlatformDetailView({
         sortableColumns={sortableColumns}
         columnLabels={{ "Prix d'achat": "Prix" }}
         tableClassName="collectionGamesTable"
+        displayMode={gameDisplayMode}
         controlsContent={(
-          <form className="librarySearchForm" onSubmit={(event) => event.preventDefault()}>
+          <div className="gameListToolbar">
+            <form className="librarySearchForm" onSubmit={(event) => event.preventDefault()}>
             <div className="collectionSearchHeader">
               <label htmlFor="collection-game-name-filter">Recherche par nom</label>
               <div className="mobileCollectionSortControl">
@@ -273,7 +277,9 @@ function PlatformDetailView({
                 ))}
               </select>
             </div>
-          </form>
+            </form>
+            <GameDisplayModeToggle value={gameDisplayMode} onChange={setGameDisplayMode} />
+          </div>
         )}
         onToggleSort={onToggleSort}
         getRowClassName={(game) =>

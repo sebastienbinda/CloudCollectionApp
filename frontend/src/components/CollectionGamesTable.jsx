@@ -14,6 +14,7 @@
  */
 import ProgressBar from "./ProgressBar";
 import TableComponent from "./TableComponent";
+import GameVisualGrid from "./GameVisualGrid";
 
 /**
  * Affiche le tableau de jeux partage par les vues collection.
@@ -37,6 +38,8 @@ import TableComponent from "./TableComponent";
  * @param {Function|null} props.onRowClick - Callback d'ouverture d'une ligne.
  * @param {Object|null} props.columnLabels - Libelles visibles par colonne technique.
  * @param {string|null} props.tableClassName - Classe CSS specifique du tableau.
+ * @param {"table"|"visual"} props.displayMode - Mode de rendu de la liste.
+ * @param {Function|null} props.renderVisualActions - Actions affichees sur les cartes.
  * @returns {import("react").JSX.Element} Tableau et etats associes.
  */
 function CollectionGamesTable({
@@ -58,6 +61,8 @@ function CollectionGamesTable({
   onRowClick = null,
   columnLabels = null,
   tableClassName = null,
+  displayMode = "table",
+  renderVisualActions = null,
 }) {
   return (
     <>
@@ -69,7 +74,16 @@ function CollectionGamesTable({
         <p>{emptyMessage}</p>
       ) : null}
 
-      {!isLoadingGames && games.length > 0 ? (
+      {!isLoadingGames && games.length > 0 && displayMode === "visual" ? (
+        <GameVisualGrid
+          games={sortedGames}
+          source="collection"
+          onOpenGameDetail={onRowClick}
+          renderCardActions={renderVisualActions || renderRowActions}
+        />
+      ) : null}
+
+      {!isLoadingGames && games.length > 0 && displayMode !== "visual" ? (
         <TableComponent
           rows={games}
           columns={columns}
