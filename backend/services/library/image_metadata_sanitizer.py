@@ -6,6 +6,7 @@
 """Nettoyage des metadonnees privees des images importees."""
 
 from io import BytesIO
+from pathlib import Path
 
 from PIL import Image, ImageOps, ImageSequence
 from PIL.Image import DecompressionBombError, UnidentifiedImageError
@@ -38,7 +39,7 @@ class ImageMetadataSanitizer:
         try:
             with Image.open(BytesIO(source)) as image:
                 image.load()
-                output = cls._reencode(image)
+                output = cls._reencode(image, uploaded_file.filename)
         except (DecompressionBombError, OSError, UnidentifiedImageError) as exc:
             raise ValueError("Le fichier image est illisible ou invalide.") from exc
         if len(output) > max_upload_bytes:
@@ -46,7 +47,7 @@ class ImageMetadataSanitizer:
         return output
 
     @classmethod
-    def _reencode(cls, image: Image.Image) -> bytes:
+    def _reencode(cls, image: Image.Image, original_filename: str = "") -> bytes:
         image_format = str(image.format or "").upper()
         if image_format == "JPEG":
             sanitized = ImageOps.exif_transpose(image).convert("RGB")
@@ -59,7 +60,9 @@ class ImageMetadataSanitizer:
             return cls._save(sanitized, "WEBP", quality=95, method=6)
         if image_format == "GIF":
             return cls._reencode_gif(image)
-        if image_format in {"HEIC", "HEIF"}:
+        if image_format in {"HEIC", "HEIF", "AVIF"} or Path(
+            str(original_filename or "")
+        ).suffix.lower() in {".heic", ".heif"}:
             sanitized = ImageOps.exif_transpose(image).convert("RGB")
             return cls._save(sanitized, "JPEG", quality=95, optimize=True)
         raise ValueError("Format d'image non pris en charge.")
