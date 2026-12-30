@@ -185,7 +185,7 @@ function LibraryPlatformDetailView({
                 id="platform-image-upload"
                 className="platformImageFileInput"
                 type="file"
-                accept="image/jpeg,image/png,image/webp,image/gif"
+                accept="image/jpeg,image/png,image/webp,image/gif,image/heic,image/heif,.heic,.heif"
                 disabled={platformDetailPage?.isUploadingPlatformImage}
                 onChange={(event) => {
                   const imageFile = event.target.files?.[0] || null;

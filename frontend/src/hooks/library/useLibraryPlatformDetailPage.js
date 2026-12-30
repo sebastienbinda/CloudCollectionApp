@@ -14,6 +14,7 @@
  */
 import { useEffect, useState } from "react";
 import LibraryApi from "../../services/LibraryApi";
+import { getImageUploadErrorMessage } from "../../services/imageUploadFormat";
 
 /**
  * Charge le detail d'une plateforme publique de la Bibliotheque.
@@ -75,7 +76,9 @@ function useLibraryPlatformDetailPage(options) {
       setPlatformDetail(data.platform || null);
       setImageCacheVersion(Date.now());
     } catch (error) {
-      setPlatformImageUploadError(error.message || "Impossible d'envoyer l'image.");
+      setPlatformImageUploadError(
+        getImageUploadErrorMessage(error, "Impossible d'envoyer l'image.")
+      );
     } finally {
       setIsUploadingPlatformImage(false);
     }

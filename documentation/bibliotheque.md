@@ -169,7 +169,8 @@ for users with at least profile `USER`. It creates a proposed image with
 `status = WAITING_VALIDATION`, `type = OTHER` and `user_id` resolved from the
 Bearer token subject. The request must use multipart field `image`; the field
 may be repeated to propose several images in one request. Accepted
-MIME types are JPEG, PNG, WebP and GIF. Invalid files return `422`, and unknown
+MIME types are JPEG, PNG, WebP, GIF, HEIC and HEIF. HEIC and HEIF files are
+converted to JPEG after metadata sanitization. Invalid files return `422`, and unknown
 platforms return `404`.
 
 `GET /api/library/platforms/images`,

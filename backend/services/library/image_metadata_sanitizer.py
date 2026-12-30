@@ -9,6 +9,10 @@ from io import BytesIO
 
 from PIL import Image, ImageOps, ImageSequence
 from PIL.Image import DecompressionBombError, UnidentifiedImageError
+from pillow_heif import register_heif_opener
+
+
+register_heif_opener()
 
 
 class ImageMetadataSanitizer:
@@ -55,6 +59,9 @@ class ImageMetadataSanitizer:
             return cls._save(sanitized, "WEBP", quality=95, method=6)
         if image_format == "GIF":
             return cls._reencode_gif(image)
+        if image_format in {"HEIC", "HEIF"}:
+            sanitized = ImageOps.exif_transpose(image).convert("RGB")
+            return cls._save(sanitized, "JPEG", quality=95, optimize=True)
         raise ValueError("Format d'image non pris en charge.")
 
     @classmethod

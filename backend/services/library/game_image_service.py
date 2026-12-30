@@ -43,8 +43,17 @@ class GameImageCategoryError(GameImageError):
 class GameImageService:
     """Valide, stocke et modere les images liees aux jeux."""
 
-    ALLOWED_EXTENSIONS = {"jpg", "jpeg", "png", "webp", "gif"}
-    ALLOWED_MIME_TYPES = {"image/jpeg", "image/png", "image/webp", "image/gif"}
+    ALLOWED_EXTENSIONS = {"jpg", "jpeg", "png", "webp", "gif", "heic", "heif"}
+    ALLOWED_MIME_TYPES = {
+        "image/jpeg",
+        "image/png",
+        "image/webp",
+        "image/gif",
+        "image/heic",
+        "image/heif",
+        "image/heic-sequence",
+        "image/heif-sequence",
+    }
 
     def __init__(self, database_configuration: DatabaseConfiguration,
                  image_configuration: PlatformImageConfiguration,
@@ -259,9 +268,28 @@ class GameImageService:
         """Valide le nom et le type MIME d'un fichier uploadé."""
         filename = Path(uploaded_file.filename).name
         extension = filename.rsplit(".", 1)[-1].lower() if "." in filename else ""
-        if extension not in self.ALLOWED_EXTENSIONS or uploaded_file.mimetype not in self.ALLOWED_MIME_TYPES:
+        if extension not in self.ALLOWED_EXTENSIONS or not self._is_allowed_mime_type(
+            extension, uploaded_file.mimetype
+        ):
             raise GameImageError("Format d'image invalide.")
+        if extension in {"heic", "heif"}:
+            return f"{Path(filename).stem}.jpg"
         return filename
+
+    @classmethod
+    def _is_allowed_mime_type(cls, extension: str, mimetype: str) -> bool:
+        """Accepte les MIME HEIC generiques emis par certains navigateurs.
+
+        Args:
+            extension (str): Extension normalisee du fichier.
+            mimetype (str): MIME fourni par le navigateur.
+
+        Returns:
+            bool: ``True`` si le MIME est compatible avec l'extension.
+        """
+        if extension in {"heic", "heif"} and mimetype in {"", "application/octet-stream"}:
+            return True
+        return mimetype in cls.ALLOWED_MIME_TYPES
 
     @staticmethod
     def _available_path(directory: Path, filename: str) -> Path:

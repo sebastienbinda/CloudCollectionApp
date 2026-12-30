@@ -571,8 +571,8 @@ Authorization: Bearer <user-token>
 Content-Type: multipart/form-data
 ```
 
-The multipart field name is `image`. Accepted MIME types are JPEG, PNG, WebP
-and GIF. The backend stores the file under `BACKEND_IMG_DIR`, creates a
+The multipart field name is `image`. Accepted MIME types are JPEG, PNG, WebP,
+GIF, HEIC and HEIF. The backend stores the file under `BACKEND_IMG_DIR`, creates a
 `t_platform_image` row with `type = OTHER`, `status = WAITING_VALIDATION` and
 `user_id` resolved from the Bearer token subject, then notifies
 `ADMIN_NOTIFICATION_EMAIL` when configured.
@@ -600,6 +600,11 @@ Before persistence, both upload endpoints reencode each image and remove
 private metadata such as EXIF, GPS location, capture date, camera information,
 IPTC, XMP and file comments. The visible orientation is preserved. Files that
 cannot be decoded as supported images are rejected and are never persisted.
+
+JPEG, PNG, WebP, GIF, HEIC and HEIF files are accepted. HEIC and HEIF files are
+decoded server-side, stripped of private metadata, converted to JPEG, and
+stored with a `.jpg` extension so they can be displayed consistently by web
+browsers.
 
 ### Delete Game Image
 
