@@ -97,6 +97,17 @@ class ImageMetadataSanitizerTest(unittest.TestCase):
             self.assertEqual("JPEG", sanitized.format)
             self.assertEqual((3, 2), sanitized.size)
 
+    def test_sanitize_converts_decoded_unknown_codec_to_jpeg(self):
+        """Un codec decode mais non nomme est converti en JPEG plutot que refuse."""
+        image = Image.new("RGB", (3, 2), (25, 50, 75))
+        image.format = "UNKNOWN_CODEC"
+
+        result = ImageMetadataSanitizer._reencode(image, "IMG_2349.HEIC")
+
+        with Image.open(BytesIO(result)) as sanitized:
+            self.assertEqual("JPEG", sanitized.format)
+            self.assertEqual((3, 2), sanitized.size)
+
 
 if __name__ == "__main__":
     unittest.main()
