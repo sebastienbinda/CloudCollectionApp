@@ -79,6 +79,24 @@ class ImageMetadataSanitizerTest(unittest.TestCase):
             self.assertEqual((3, 2), sanitized.size)
             self.assertEqual({}, dict(sanitized.getexif()))
 
+    def test_sanitize_converts_avif_content_named_heic_to_jpeg(self):
+        """Un codec AVIF porte par un fichier HEIC est converti en JPEG."""
+        source = BytesIO()
+        Image.new("RGB", (3, 2), (25, 50, 75)).save(source, format="AVIF")
+
+        result = ImageMetadataSanitizer.sanitize(
+            FileStorage(
+                stream=BytesIO(source.getvalue()),
+                filename="IMG_2349.HEIC",
+                content_type="image/heic",
+            ),
+            1024 * 1024,
+        )
+
+        with Image.open(BytesIO(result)) as sanitized:
+            self.assertEqual("JPEG", sanitized.format)
+            self.assertEqual((3, 2), sanitized.size)
+
 
 if __name__ == "__main__":
     unittest.main()
