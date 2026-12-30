@@ -44,11 +44,12 @@ function useLibraryEntityList(configuration) {
     rowsKey,
     sortableColumns = [],
     tableClassName = "",
+    defaultSize = DEFAULT_SIZE,
   } = configuration;
   const [rows, setRows] = useState([]);
   const [pageMetadata, setPageMetadata] = useState({
     page: DEFAULT_PAGE,
-    size: DEFAULT_SIZE,
+    size: defaultSize,
     totalElements: 0,
     totalPages: 1,
   });
@@ -59,7 +60,7 @@ function useLibraryEntityList(configuration) {
     direction: "asc",
   });
   const [page, setPage] = useState(DEFAULT_PAGE);
-  const [size, setSize] = useState(DEFAULT_SIZE);
+  const [size, setSize] = useState(defaultSize);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState("");
   const [appliedExtraCriteria, setAppliedExtraCriteria] = useState(extraCriteria);

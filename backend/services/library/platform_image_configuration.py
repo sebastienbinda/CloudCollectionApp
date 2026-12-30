@@ -63,23 +63,23 @@ class PlatformImageConfiguration:
                 cls.DEFAULT_IMAGE_DIRECTORY_PATH,
             ).strip(),
             max_upload_bytes=cls._read_positive_int(
-                "PLATFORM_IMAGE_MAX_UPLOAD_BYTES",
+                "IMAGE_MAX_UPLOAD_BYTES",
                 cls.DEFAULT_MAX_UPLOAD_BYTES,
             ),
             max_display_dimension=cls._read_positive_int(
-                "PLATFORM_IMAGE_MAX_DISPLAY_DIMENSION",
+                "IMAGE_MAX_DISPLAY_DIMENSION",
                 cls.DEFAULT_MAX_DISPLAY_DIMENSION,
             ),
             max_pending_images_per_user=cls._read_positive_int(
-                "PLATFORM_IMAGE_MAX_PENDING_IMAGES_PER_USER",
+                "IMAGE_MAX_PENDING_IMAGES_PER_USER",
                 cls.DEFAULT_MAX_PENDING_IMAGES_PER_USER,
             ),
             max_pending_bytes_per_user=cls._read_positive_int(
-                "PLATFORM_IMAGE_MAX_PENDING_BYTES_PER_USER",
+                "IMAGE_MAX_PENDING_BYTES_PER_USER",
                 cls.DEFAULT_MAX_PENDING_BYTES_PER_USER,
             ),
             max_total_bytes=cls._read_positive_int(
-                "PLATFORM_IMAGE_MAX_TOTAL_BYTES",
+                "IMAGE_MAX_TOTAL_BYTES",
                 cls.DEFAULT_MAX_TOTAL_BYTES,
             ),
         )
@@ -102,21 +102,21 @@ class PlatformImageConfiguration:
         if not self.image_directory_path.strip():
             raise ValueError("BACKEND_IMG_DIR est requis pour stocker les images.")
         if self.max_upload_bytes <= 0:
-            raise ValueError("PLATFORM_IMAGE_MAX_UPLOAD_BYTES doit etre un entier positif.")
+            raise ValueError("IMAGE_MAX_UPLOAD_BYTES doit etre un entier positif.")
         if self.max_display_dimension <= 0:
             raise ValueError(
-                "PLATFORM_IMAGE_MAX_DISPLAY_DIMENSION doit etre un entier positif."
+                "IMAGE_MAX_DISPLAY_DIMENSION doit etre un entier positif."
             )
         if self.max_pending_images_per_user <= 0:
             raise ValueError(
-                "PLATFORM_IMAGE_MAX_PENDING_IMAGES_PER_USER doit etre un entier positif."
+                "IMAGE_MAX_PENDING_IMAGES_PER_USER doit etre un entier positif."
             )
         if self.max_pending_bytes_per_user <= 0:
             raise ValueError(
-                "PLATFORM_IMAGE_MAX_PENDING_BYTES_PER_USER doit etre un entier positif."
+                "IMAGE_MAX_PENDING_BYTES_PER_USER doit etre un entier positif."
             )
         if self.max_total_bytes <= 0:
-            raise ValueError("PLATFORM_IMAGE_MAX_TOTAL_BYTES doit etre un entier positif.")
+            raise ValueError("IMAGE_MAX_TOTAL_BYTES doit etre un entier positif.")
 
     def ensure_image_directory(self) -> Path:
         """Cree le repertoire de stockage des images si necessaire.

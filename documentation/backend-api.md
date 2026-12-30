@@ -586,11 +586,11 @@ is resolved from the Bearer token. Allowed categories are `BOX_COVER`,
 `CARTRIDGE_DISC`, `IN_GAME` and `OTHER`.
 
 The maximum file size for both platform and game images is configured with
-`PLATFORM_IMAGE_MAX_UPLOAD_BYTES`. Its default is `10485760` bytes (10 MiB)
+`IMAGE_MAX_UPLOAD_BYTES`. Its default is `10485760` bytes (10 MiB)
 when the deployment `.env` does not define the variable; oversized files are
 rejected with `422` and are not persisted.
 
-`PLATFORM_IMAGE_MAX_PENDING_IMAGES_PER_USER` limits the number of pending
+`IMAGE_MAX_PENDING_IMAGES_PER_USER` limits the number of pending
 platform and game images combined for each user. Its default is `100`. When
 the quota is reached, both upload endpoints reject the request and explain
 that new images can be submitted after the administrator validates pending
@@ -642,7 +642,7 @@ Access and error status:
   to a known user;
 - `404` when the platform is unknown;
 - `422` when the multipart field is missing, the extension or MIME type is not
-  allowed, or the file exceeds `PLATFORM_IMAGE_MAX_UPLOAD_BYTES`.
+  allowed, or the file exceeds `IMAGE_MAX_UPLOAD_BYTES`.
 
 ## Protected Library Administration Routes
 
