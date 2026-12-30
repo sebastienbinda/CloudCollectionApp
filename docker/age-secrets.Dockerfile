@@ -11,11 +11,12 @@
 #
 # Description : image utilitaire contenant age pour gerer l'archive de secrets.
 
-FROM alpine:3.20
+FROM alpine:3.25
 
 LABEL org.opencontainers.image.title="CloudCollectionApp age secrets tools"
 
-RUN apk add --no-cache \
+RUN apk upgrade --no-cache \
+    && apk add --no-cache \
     age \
     bash \
     coreutils \
