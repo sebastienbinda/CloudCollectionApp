@@ -7,10 +7,13 @@ on:
       - "**"
     tags:
       - "*"
+  schedule:
+    - cron: "0 3 * * 1"
 
 permissions:
   contents: write
   packages: write
+  security-events: write
 
 concurrency:
   group: ci-${{ github.ref }}
@@ -226,6 +229,56 @@ jobs:
         working-directory: frontend
         run: npm run build
 
+  docker-image-audit:
+    name: Docker image vulnerability audit (${{ matrix.name }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: backend
+            dockerfile: docker/backend.Dockerfile
+          - name: frontend
+            dockerfile: docker/frontend.Dockerfile
+          - name: age-secrets
+            dockerfile: docker/age-secrets.Dockerfile
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v5
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v4
+
+      - name: Build image for security scan
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          file: ${{ matrix.dockerfile }}
+          load: true
+          tags: local/${{ matrix.name }}:${{ github.sha }}
+          build-args: |
+            APP_VERSION=${{ github.sha }}
+
+      - name: Scan image with Trivy
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          image-ref: local/${{ matrix.name }}:${{ github.sha }}
+          format: sarif
+          output: trivy-${{ matrix.name }}.sarif
+          exit-code: "1"
+          ignore-unfixed: true
+          scanners: vuln
+          vuln-type: os,library
+          severity: HIGH,CRITICAL
+
+      - name: Publish Trivy report to GitHub Code Scanning
+        if: always()
+        continue-on-error: true
+        uses: github/codeql-action/upload-sarif@v4
+        with:
+          sarif_file: trivy-${{ matrix.name }}.sarif
+          category: docker-${{ matrix.name }}
+
   age-secrets-image:
     name: Build and publish age secrets image
     runs-on: ubuntu-latest
@@ -236,7 +289,8 @@ jobs:
       - frontend-tests
       - frontend-audit
       - frontend-build
-    if: startsWith(github.ref, 'refs/tags/') && needs.change-detection.outputs.age_secrets_image == 'true' && needs.backend-tests.result == 'success' && needs.backend-audit.result == 'success' && needs.frontend-tests.result == 'success' && needs.frontend-audit.result == 'success' && needs.frontend-build.result == 'success'
+      - docker-image-audit
+    if: startsWith(github.ref, 'refs/tags/') && needs.change-detection.outputs.age_secrets_image == 'true' && needs.backend-tests.result == 'success' && needs.backend-audit.result == 'success' && needs.frontend-tests.result == 'success' && needs.frontend-audit.result == 'success' && needs.frontend-build.result == 'success' && needs.docker-image-audit.result == 'success'
     steps:
       - name: Checkout repository
         uses: actions/checkout@v5
@@ -334,6 +388,8 @@ jobs:
       - frontend-tests
       - frontend-audit
       - frontend-build
+      - docker-image-audit
+    if: startsWith(github.ref, 'refs/tags/') && needs.backend-tests.result == 'success' && needs.backend-audit.result == 'success' && needs.frontend-tests.result == 'success' && needs.frontend-audit.result == 'success' && needs.frontend-build.result == 'success' && needs.docker-image-audit.result == 'success'
     steps:
       - name: Checkout repository
         uses: actions/checkout@v5

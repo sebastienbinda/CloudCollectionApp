@@ -8,7 +8,8 @@
 - Pull requests are validated for Conventional Commits title format and release
   note labels.
 - The CI workflow runs on pull requests, on every branch push, and on every
-  pushed Git tag.
+  pushed Git tag. It also runs a Docker image security audit every Monday at
+  03:00 UTC.
 - Backend tests run only when backend-related files change, when the workflow
   file changes, and on every pushed Git tag.
 - Backend dependency audit runs only when backend-related files change, when
@@ -27,6 +28,12 @@
 - The production deployment archive is generated and published as a GitHub
   release asset only when a Git tag matching `X.Y.Z` is pushed.
 - Published images are pushed to GitHub Container Registry.
+- Docker images are rebuilt and scanned with Trivy on pull requests, branch
+  pushes, tags and the weekly scheduled run.
+- Trivy reports `HIGH` and `CRITICAL` fixed vulnerabilities in GitHub Code
+  Scanning and fails the image audit job when one is found.
+- Dependabot checks Docker base image updates weekly from `.github/dependabot.yml`
+  and can open pull requests when a newer image is available.
 
 ## Objective
 
@@ -50,6 +57,8 @@ jobs:
   `npm audit --audit-level=low`.
 - `frontend-build`: installs frontend dependencies with `npm ci` and runs
   `npm run build`.
+- `docker-image-audit`: builds the backend, frontend and age-secrets images,
+  scans them with Trivy, and publishes SARIF reports to GitHub Code Scanning.
 - `deploy-archive`: for Git tags only, builds
   `cloud-application-deploy-<version>.zip`, keeps it as a downloadable workflow
   artifact, creates the GitHub release for the tag when needed, and uploads the
@@ -75,11 +84,13 @@ back to Git diff commands when the payload does not contain changed paths. For
 release tags, the workflow may compare the tagged commit with the previous
 release tag when a publication job needs changed-file decisions.
 
-The `docker-images` and `deploy-archive` jobs depend on backend tests, backend
-dependency audit, frontend tests, frontend dependency audit and the frontend
-build. Docker images and the deployment archive must not be published if tests,
-audit or frontend build fail. Branch pushes never publish Docker images or
-deployment archives.
+The `docker-images` job depends on backend tests, backend dependency audit,
+frontend tests, frontend dependency audit, the frontend build and the Docker
+image audit. The age-secrets image publication also depends on the Docker image
+audit. Docker images must not be published if tests, dependency audits, the
+frontend build or the image vulnerability audit fail. The deployment archive
+does not require the image audit because it does not publish an image. Branch
+pushes never publish Docker images or deployment archives.
 
 Backend tests select Python `3.12` through `actions/setup-python`, pass the
 resolved interpreter path to `./scripts/test_backend.sh` through `PYTHON_BIN`,
@@ -96,6 +107,31 @@ runner against `frontend/tests/*.test.js`.
 
 Frontend dependency audit runs through `npm audit --audit-level=low` in
 `frontend/`. The job must fail for any vulnerability reported by npm audit.
+
+## Docker Image Security Audit
+
+The `docker-image-audit` job uses `docker/build-push-action` to build each
+Dockerfile locally, then scans the resulting image with
+`aquasecurity/trivy-action`. The scan covers operating-system and application
+library vulnerabilities and fails for fixed vulnerabilities rated `HIGH` or
+`CRITICAL`. Vulnerabilities without an available fix are ignored so that the
+pipeline does not block on an upstream issue that cannot yet be remediated.
+
+The scan writes one SARIF report per image and sends it to GitHub Code Scanning.
+The repository must have Code Scanning enabled and the workflow has
+`security-events: write` permission for the reports to appear in the Security
+tab. The failed workflow remains the blocking notification when the scan finds
+a vulnerability.
+
+The workflow is also triggered every Monday at 03:00 UTC. Scheduled workflows
+scan the latest commit on the default branch, so newly published vulnerability
+information is checked even when the project has no new commit.
+
+Dependabot is configured in `.github/dependabot.yml` for the `/docker` directory.
+It checks Docker base image tags weekly and opens update pull requests when a
+new version is available. Dependabot updates and Trivy vulnerability scans are
+complementary: Dependabot proposes the image update, while Trivy validates the
+security state of the complete built image.
 
 The deploy archive is built by `scripts/create_deploy_archive.sh` and named
 `cloud-application-deploy-<version>.zip`, where `<version>` is the release tag.

@@ -21,7 +21,7 @@ RUN npm ci
 COPY frontend .
 RUN npm run build
 
-FROM nginxinc/nginx-unprivileged:1.27-alpine
+FROM nginx/nginx-unprivileged:1.31.11-alpine
 
 ARG APP_VERSION=dev
 ENV USER_COLLECTION_MAX_UPLOAD_BYTES=104857600
