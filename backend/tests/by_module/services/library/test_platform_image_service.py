@@ -463,5 +463,9 @@ class PlatformImageServiceTest(unittest.TestCase):
                 "user@example.com",
             )
 
+    def test_heic_extension_is_validated_by_content_not_browser_mime(self):
+        """Un MIME HEIC variable ne bloque pas un fichier dont le contenu sera decode."""
+        self.assertTrue(self.service._is_allowed_mime_type("heic", "image/x-heic"))
+
 if __name__ == "__main__":
     unittest.main()

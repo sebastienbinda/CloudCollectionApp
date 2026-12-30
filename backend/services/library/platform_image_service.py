@@ -404,7 +404,7 @@ class PlatformImageService:
         Returns:
             bool: ``True`` si le MIME est compatible avec l'extension.
         """
-        if extension in {"heic", "heif"} and mimetype in {"", "application/octet-stream"}:
+        if extension in {"heic", "heif"}:
             return True
         return mimetype in cls.ALLOWED_MIME_TYPES
 
