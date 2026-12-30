@@ -229,9 +229,34 @@ jobs:
         working-directory: frontend
         run: npm run build
 
+  dockerfile-lint:
+    name: Dockerfile lint (${{ matrix.name }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: backend
+            dockerfile: docker/backend.Dockerfile
+          - name: frontend
+            dockerfile: docker/frontend.Dockerfile
+          - name: age-secrets
+            dockerfile: docker/age-secrets.Dockerfile
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v5
+
+      - name: Lint Dockerfile with Hadolint
+        uses: hadolint/hadolint-action@v3.5.0
+        with:
+          dockerfile: ${{ matrix.dockerfile }}
+          failure-threshold: error
+
   docker-image-audit:
     name: Docker image vulnerability audit (${{ matrix.name }})
     runs-on: ubuntu-latest
+    needs:
+      - dockerfile-lint
     strategy:
       fail-fast: false
       matrix:

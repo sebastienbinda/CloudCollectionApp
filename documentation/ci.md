@@ -57,6 +57,8 @@ jobs:
   `npm audit --audit-level=low`.
 - `frontend-build`: installs frontend dependencies with `npm ci` and runs
   `npm run build`.
+- `dockerfile-lint`: checks the backend, frontend and age-secrets Dockerfiles
+  with Hadolint and fails on lint errors.
 - `docker-image-audit`: builds the backend, frontend and age-secrets images,
   scans them with Trivy, and publishes SARIF reports to GitHub Code Scanning.
 - `deploy-archive`: for Git tags only, builds
@@ -86,11 +88,12 @@ release tag when a publication job needs changed-file decisions.
 
 The `docker-images` job depends on backend tests, backend dependency audit,
 frontend tests, frontend dependency audit, the frontend build and the Docker
-image audit. The age-secrets image publication also depends on the Docker image
-audit. Docker images must not be published if tests, dependency audits, the
-frontend build or the image vulnerability audit fail. The deployment archive
-does not require the image audit because it does not publish an image. Branch
-pushes never publish Docker images or deployment archives.
+file lint and image audit. The age-secrets image publication also depends on the
+Docker image audit. Docker images must not be published if tests, dependency
+audits, the frontend build, Dockerfile lint or the image vulnerability audit
+fail. The deployment archive does not require the image audit because it does
+not publish an image. Branch pushes never publish Docker images or deployment
+archives.
 
 Backend tests select Python `3.12` through `actions/setup-python`, pass the
 resolved interpreter path to `./scripts/test_backend.sh` through `PYTHON_BIN`,
@@ -109,6 +112,10 @@ Frontend dependency audit runs through `npm audit --audit-level=low` in
 `frontend/`. The job must fail for any vulnerability reported by npm audit.
 
 ## Docker Image Security Audit
+
+The `dockerfile-lint` job runs Hadolint on each Dockerfile before the image
+audit. The lint threshold is `error`; style warnings are reported but do not
+block the pipeline.
 
 The `docker-image-audit` job uses `docker/build-push-action` to build each
 Dockerfile locally, then scans the resulting image with

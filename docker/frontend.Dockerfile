@@ -31,7 +31,7 @@ LABEL org.opencontainers.image.version="${APP_VERSION}"
 COPY docker/nginx.conf /etc/nginx/templates/default.conf.template
 COPY --from=build /app/dist /usr/share/nginx/html
 
-USER root
+USER 0
 RUN apk upgrade --no-cache \
     && chmod -R a+rwX /etc/nginx/conf.d /tmp /var/cache/nginx /var/run
 USER 101
