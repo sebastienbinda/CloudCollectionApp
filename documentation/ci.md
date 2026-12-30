@@ -114,8 +114,9 @@ The `docker-image-audit` job uses `docker/build-push-action` to build each
 Dockerfile locally, then scans the resulting image with
 `aquasecurity/trivy-action`. The scan covers operating-system and application
 library vulnerabilities and fails for fixed vulnerabilities rated `HIGH` or
-`CRITICAL`. Vulnerabilities without an available fix are ignored so that the
-pipeline does not block on an upstream issue that cannot yet be remediated.
+`CRITICAL`. The SARIF report is limited to these same severities. Vulnerabilities
+without an available fix are ignored so that the pipeline does not block on an
+upstream issue that cannot yet be remediated.
 
 The backend Dockerfile upgrades the Debian packages after refreshing the package
 index, before installing LibreOffice and the application. This keeps the

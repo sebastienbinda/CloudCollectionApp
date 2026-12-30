@@ -271,6 +271,7 @@ jobs:
           scanners: vuln
           vuln-type: os,library
           severity: HIGH,CRITICAL
+          limit-severities-for-sarif: true
 
       - name: Publish Trivy report to GitHub Code Scanning
         if: always()
