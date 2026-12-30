@@ -17,6 +17,8 @@ from .database_schema_service import DatabaseSchemaService
 from .collection_share import CollectionShare
 from .collection_share_repository import SqlAlchemyCollectionShareRepository
 from .game import Game
+from .game_image import GameImage
+from .game_image_repository import SqlAlchemyGameImageRepository
 from .game_alias import GameAlias
 from .game_duplicate_repository import SqlAlchemyGameDuplicateRepository
 from .game_validation_repository import SqlAlchemyGameValidationRepository
@@ -73,6 +75,8 @@ __all__ = [
     "CollectionShare",
     "CreatedGameMatchReport",
     "Game",
+    "GameImage",
+    "SqlAlchemyGameImageRepository",
     "GameAlias",
     "GameMatchingConfiguration",
     "GameMatchingService",

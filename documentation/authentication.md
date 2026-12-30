@@ -43,6 +43,8 @@ avoid unnecessary calls, but all real protection must remain on the backend side
     reference platform.
   - `GET /api/library/platforms/<platform_id>/image/<image_id>`, used to expose
     accepted public platform images.
+  - `GET /api/library/games/<game_id>/image/<image_id>`, used to expose
+    accepted public game images.
   - `GET /api/library/studios`, used to expose public reference studios.
   - `GET /api/library/games` and `GET /api/library/games/<game_id>`, used to
     expose public reference games. `GET /api/library/games` also accepts an
@@ -142,6 +144,8 @@ right even when its frontend does not expose collection ownership):
 - `DELETE /collections/videogames/games`
 - `POST /api/library/games/<game_id>/doublon`
 - `POST /api/library/platforms/<platform_id>/image`
+- `POST /api/library/games/<game_id>/image`
+- `DELETE /api/library/games/<game_id>/image/<image_id>`
 
 The collection read routes below explicitly accept `GUEST`, `USER` and
 `ADMIN`, then apply the validated identity and share scope:
@@ -161,23 +165,34 @@ Collection-share management resolves the owner from the Bearer subject and
 allows a user to list or revoke only shares attached to that owner.
 For platform image upload, the backend resolves `t_platform_image.user_id` from
 the token subject and stores proposed images with status `WAITING_VALIDATION`.
+Game image upload applies the same rule to `t_game_image` and
+`POST /api/library/games/<game_id>/image`.
 
 Protected administrator routes include:
 
 - `POST /api/library/reset`
 - `POST /api/library/platform-catalog/sync`
 - `GET /api/library/platforms/images`
+- `GET /api/library/games/images`
 - `GET /api/library/games/validation/summary`
 - `GET /api/library/games/<game_id>/doublon`
 - `GET /api/library/games/<game_id>/doublon/candidates`
 - `POST /api/library/games/doublon`
 - `PUT /api/library/platforms/<platform_id>/image/<image_id>/status/<status>`
 - `PUT /api/library/platforms/<platform_id>/image/<image_id>/type/<image_type>`
+- `PUT /api/library/games/<game_id>/image/<image_id>/status/<status>`
+- `PUT /api/library/games/<game_id>/image/<image_id>/type/<image_type>`
 
 Platform image moderation must require profile `ADMIN`. Accepting an image
 changes its status to `ACCEPTED`; refusing an image deletes the row and stored
 file; setting an image to `MAIN` switches any previous platform `MAIN` image to
 `OTHER`.
+Game image moderation requires the same profile and semantics, with the
+single-`MAIN` constraint scoped to the game.
+Game image deletion requires at least `USER`: the backend resolves the token
+subject and permits deletion only to the proposing user, except for `ADMIN`.
+Deleting a `MAIN` image promotes the oldest remaining accepted image for the
+same game.
 
 The Bearer token payload must contain:
 
@@ -352,10 +367,10 @@ tests, documentation, or scripts.
 - GUEST presentation reads `owner_pseudonym` and permissions from the signed
   Bearer. It displays `Invité de <pseudonyme>` and must not expose
   Configuration, mutations, import, reinitialization, download or image upload.
-- Public accepted platform images may be used directly in `<img>` tags because
-  their file route is explicitly public. Pending images are moderated only from
-  protected administrator API calls and must not be publicly visible before
-  acceptance.
+- Public accepted platform and game images may be used directly in `<img>` tags
+  because their file routes are explicitly public. Pending images are moderated
+  only from protected administrator API calls and must not be publicly visible
+  before acceptance.
 
 ## Route Discovery
 

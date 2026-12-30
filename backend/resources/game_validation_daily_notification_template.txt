@@ -1,9 +1,13 @@
 Notification quotidienne des jeux en attente de validation.
 
 ${waiting_validation_count} jeu(x) sont actuellement en attente de validation dans la Bibliotheque.
+${waiting_image_count} image(s) de jeu sont actuellement en attente de validation.
 
 Vous pouvez acceder au site ici:
 ${site_url}
+
+Moderer les images de plateformes et de jeux:
+${image_moderation_url}
 
 Acces direct a la liste des jeux a valider:
 ${library_games_url}

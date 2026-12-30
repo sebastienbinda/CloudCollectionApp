@@ -12,7 +12,7 @@
  *
  * Description : hook React de chargement du detail d'un jeu.
  */
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import AuthApi from "../../services/AuthApi";
 import LibraryApi from "../../services/LibraryApi";
 import VideoGamesApi from "../../services/VideoGamesApi";
@@ -32,6 +32,11 @@ function useGameDetailPage(options) {
   const [isReportingDuplicate, setIsReportingDuplicate] = useState(false);
   const [isInCurrentUserCollection, setIsInCurrentUserCollection] = useState(false);
   const [isInCurrentUserWishlist, setIsInCurrentUserWishlist] = useState(false);
+  const [reloadKey, setReloadKey] = useState(0);
+
+  const reloadGameDetail = useCallback(() => {
+    setReloadKey((currentKey) => currentKey + 1);
+  }, []);
 
   useEffect(() => {
     const loadGameDetail = async () => {
@@ -83,6 +88,7 @@ function useGameDetailPage(options) {
     options.gameRegion,
     options.hasAccessToken,
     options.source,
+    reloadKey,
   ]);
 
   useEffect(() => {
@@ -204,6 +210,7 @@ function useGameDetailPage(options) {
     isLoadingGameDetail,
     isReportingDuplicate,
     reportDuplicate,
+    reloadGameDetail,
   };
 }
 

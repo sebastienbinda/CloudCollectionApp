@@ -22,6 +22,7 @@ from controllers import (
     CollectionShareController,
     FeedbackController,
     GameController,
+    GameImageController,
     LibraryController,
     PlatformController,
     PlatformImageController,
@@ -130,6 +131,7 @@ platform_controller = PlatformController(auth_guard, library_service_factory=lib
 platform_image_controller = PlatformImageController(auth_guard)
 studio_controller = StudioController(library_service_factory=library_service_provider)
 game_controller = GameController(auth_guard, library_service_factory=library_service_provider)
+game_image_controller = GameImageController(auth_guard)
 
 game_duplicate_daily_notification_scheduler = None
 game_validation_daily_notification_scheduler = None
@@ -171,6 +173,7 @@ platform_controller.register_routes(app)
 platform_image_controller.register_routes(app)
 studio_controller.register_routes(app)
 game_controller.register_routes(app)
+game_image_controller.register_routes(app)
 
 # 6. Protege toutes les routes non publiques apres leur enregistrement.
 auth_guard.protect_all_routes(
@@ -181,6 +184,7 @@ auth_guard.protect_all_routes(
         | platform_image_controller.get_public_endpoint_names()
         | studio_controller.get_public_endpoint_names()
         | game_controller.get_public_endpoint_names()
+        | game_image_controller.get_public_endpoint_names()
     ),
 )
 

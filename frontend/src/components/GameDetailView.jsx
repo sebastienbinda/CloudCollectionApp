@@ -13,9 +13,11 @@
  * Description : page React de detail d'un jeu.
  */
 import { formatCellValue } from "../collectionUtils";
+import { useState } from "react";
 import { buildGameDetailOwnershipIndicator } from "../gameDetailOwnershipIndicator";
 import { buildGameMarketplaceSearchLinks } from "../gameMarketplaceSearchLinks";
 import TableColumnFormatService from "../services/TableColumnFormatService.jsx";
+import LibraryApi from "../services/LibraryApi";
 import PageLayout from "./PageLayout";
 import ProgressBar from "./ProgressBar";
 
@@ -67,6 +69,46 @@ function GameDetailView({
     Boolean(gameDetailPage?.isInCurrentUserCollection),
     Boolean(gameDetailPage?.isInCurrentUserWishlist)
   );
+  const [imageUploadMessage, setImageUploadMessage] = useState("");
+  const [imageUploadError, setImageUploadError] = useState("");
+  const [isUploadingImage, setIsUploadingImage] = useState(false);
+  const [deletingImageId, setDeletingImageId] = useState(null);
+  const [imageDeleteError, setImageDeleteError] = useState("");
+  const gameImages = Array.isArray(game?.images) ? game.images : [];
+  const mainImage = gameImages.find((image) => image.type === "MAIN") || gameImages[0];
+  const canUploadGameImage = isAuthenticated &&
+    String(authenticatedProfile || "").toUpperCase() !== "GUEST";
+  const canDeleteGameImage = isAuthenticated &&
+    String(authenticatedProfile || "").toUpperCase() !== "GUEST";
+  const uploadGameImage = async (event) => {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file || !game?.id) return;
+    try {
+      setIsUploadingImage(true);
+      setImageUploadError("");
+      setImageUploadMessage("");
+      await LibraryApi.uploadGameImage(game.id, file);
+      setImageUploadMessage("Image envoyee pour validation administrateur.");
+    } catch (error) {
+      setImageUploadError(error.message || "Impossible d'envoyer l'image du jeu.");
+    } finally {
+      setIsUploadingImage(false);
+    }
+  };
+  const deleteGameImage = async (image) => {
+    if (!game?.id || !image?.id || !window.confirm("Supprimer cette image du jeu ?")) return;
+    try {
+      setDeletingImageId(image.id);
+      setImageDeleteError("");
+      await LibraryApi.deleteGameImage(game.id, image.id);
+      gameDetailPage?.reloadGameDetail?.();
+    } catch (error) {
+      setImageDeleteError(error.message || "Impossible de supprimer l'image du jeu.");
+    } finally {
+      setDeletingImageId(null);
+    }
+  };
 
   return (
     <PageLayout
@@ -163,6 +205,48 @@ function GameDetailView({
               </div>
             ) : null}
           </div>
+          {mainImage ? (
+            <section className="gameImagesSection" aria-label="Images du jeu">
+              <div className="gameMainImageWrapper">
+                <img className="gameMainImage" src={LibraryApi.buildGameImageUrl(game.id, mainImage.id)} alt={`Illustration de ${title}`} />
+                {canDeleteGameImage ? <button type="button" className="secondaryButton gameImageDeleteButton" onClick={() => deleteGameImage(mainImage)} disabled={deletingImageId === mainImage.id}>Supprimer</button> : null}
+              </div>
+              {gameImages.length > 1 ? (
+                <div className="gameImageCarousel" aria-label="Images complementaires">
+                  {gameImages.filter((image) => image.id !== mainImage.id).slice(0, 5).map((image) => (
+                    <div key={image.id} className="gameImageThumbnailWrapper">
+                      <img src={LibraryApi.buildGameImageUrl(game.id, image.id)} alt="" loading="lazy" />
+                      {canDeleteGameImage ? <button type="button" className="secondaryButton gameImageDeleteButton" onClick={() => deleteGameImage(image)} disabled={deletingImageId === image.id}>Supprimer</button> : null}
+                    </div>
+                  ))}
+                </div>
+              ) : null}
+              {imageDeleteError ? <p className="error">{imageDeleteError}</p> : null}
+            </section>
+          ) : (
+            <section className="gameImagePlaceholder" aria-label="Aucun visuel pour le jeu">
+              <svg aria-hidden="true" viewBox="0 0 24 24">
+                <rect x="3" y="4" width="18" height="16" rx="2" />
+                <circle cx="8.5" cy="9" r="1.5" />
+                <path d="m4 17 5-5 3.5 3.5 2.5-2.5 5 5" />
+              </svg>
+              <strong>Aucun visuel</strong>
+              <span>{canUploadGameImage ? "Proposez une image pour illustrer ce jeu." : "Aucune image n'est disponible pour ce jeu."}</span>
+            </section>
+          )}
+          {canUploadGameImage ? (
+            <section className="gameImageUploadSection" aria-label="Proposer une image">
+              <label className="gameImageUploadButton" htmlFor="game-image-upload">
+                <svg aria-hidden="true" viewBox="0 0 24 24">
+                  <path d="M12 16V4m0 0L7 9m5-5 5 5M5 14v5h14v-5" />
+                </svg>
+                <span>{isUploadingImage ? "Envoi en cours..." : "Proposer une image"}</span>
+              </label>
+              <input className="gameImageFileInput" id="game-image-upload" type="file" accept="image/jpeg,image/png,image/webp,image/gif" onChange={uploadGameImage} disabled={isUploadingImage} />
+              {imageUploadMessage ? <p className="success">{imageUploadMessage}</p> : null}
+              {imageUploadError ? <p className="error">{imageUploadError}</p> : null}
+            </section>
+          ) : null}
           <dl className="gameDetailGrid">
             {fields.map(([label, value]) => (
               <div key={label}>

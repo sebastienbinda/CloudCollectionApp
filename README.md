@@ -34,7 +34,8 @@ La version publique est disponible sur <https://www.cloud-collection.fr>.
   jeux en cours d'achat.
 - Bibliotheque commune de plateformes, studios et jeux, avec recherche et pages
   de detail.
-- Proposition et moderation d'images de plateformes.
+- Proposition et moderation d'images de plateformes et de jeux, partagees dans
+  la Bibliotheque, les collections et les listes de souhaits.
 - Creation de compte, validation email, validation administrateur optionnelle et
   authentification par token Bearer.
 - Partage temporaire de collection par lien, avec session `GUEST`, permissions

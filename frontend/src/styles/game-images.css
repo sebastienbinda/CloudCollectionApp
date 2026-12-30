@@ -1,0 +1,43 @@
+/* Projet : CloudCollectionApp | Date : 2026-12-30 | Auteurs : OpenAI ChatGPT, Codex, Binda Sébastien | Licence : Apache 2.0 */
+.gameImagesSection { display: flex; gap: 1rem; align-items: flex-start; margin: 1rem 0; }
+.gameImagePlaceholder {
+  align-items: center;
+  background: linear-gradient(135deg, #eff6ff, #f8fafc);
+  border: 1px dashed #93c5fd;
+  border-radius: .75rem;
+  color: #475569;
+  display: flex;
+  flex-direction: column;
+  gap: .45rem;
+  justify-content: center;
+  min-height: 14rem;
+  padding: 1.5rem;
+  text-align: center;
+}
+.gameImagePlaceholder svg { fill: none; height: 3rem; stroke: #2563eb; stroke-linecap: round; stroke-linejoin: round; stroke-width: 1.5; width: 3rem; }
+.gameImagePlaceholder strong { color: #1e3a8a; font-size: 1.05rem; }
+.gameImagePlaceholder span { max-width: 30rem; }
+.gameMainImage { max-width: 20rem; max-height: 28rem; object-fit: contain; border-radius: .5rem; }
+.gameMainImageWrapper, .gameImageThumbnailWrapper { display: grid; gap: .35rem; justify-items: start; }
+.gameImageCarousel { display: flex; gap: .5rem; flex-wrap: wrap; }
+.gameImageCarousel img { width: 5rem; height: 7rem; object-fit: cover; border-radius: .25rem; }
+.gameImageUploadSection { margin: 1rem 0; display: grid; gap: .5rem; }
+.gameImageUploadButton {
+  align-items: center;
+  background: #2563eb;
+  border: 1px solid #1d4ed8;
+  border-radius: .5rem;
+  box-shadow: 0 2px 5px rgba(30, 64, 175, .18);
+  color: #fff;
+  cursor: pointer;
+  display: inline-flex;
+  font-weight: 800;
+  gap: .5rem;
+  justify-self: start;
+  padding: .65rem .9rem;
+  transition: background-color .15s ease, box-shadow .15s ease, transform .15s ease;
+}
+.gameImageUploadButton:hover { background: #1d4ed8; box-shadow: 0 4px 9px rgba(30, 64, 175, .24); transform: translateY(-1px); }
+.gameImageUploadButton:focus-within { outline: 3px solid rgba(37, 99, 235, .28); outline-offset: 2px; }
+.gameImageUploadButton svg { fill: none; height: 1.15rem; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; stroke-width: 2; width: 1.15rem; }
+.gameImageFileInput { height: 1px; opacity: 0; overflow: hidden; position: absolute; width: 1px; }

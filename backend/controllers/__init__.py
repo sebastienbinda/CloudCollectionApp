@@ -19,6 +19,7 @@ from .game_controller import GameController
 from .library_controller import LibraryController
 from .platform_controller import PlatformController
 from .platform_image_controller import PlatformImageController
+from .game_image_controller import GameImageController
 from .route_controller import RouteController
 from .studio_controller import StudioController
 from .user_collection_import_controller import UserCollectionImportController
@@ -34,6 +35,7 @@ __all__ = [
     "LibraryController",
     "PlatformController",
     "PlatformImageController",
+    "GameImageController",
     "RouteController",
     "StudioController",
     "UserController",

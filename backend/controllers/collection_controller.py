@@ -18,6 +18,7 @@ from flask import Flask, current_app, jsonify, request, send_file
 from services import AuthGuard, DatabaseConfiguration, SqlAlchemyUserRepository, UserProfile
 from services.collection import GuestCollectionAccessPolicy, UserCollectionQueryParser
 from services.collection.user_collection_query_service import UserCollectionQueryService
+from services.database.game_image_repository import SqlAlchemyGameImageRepository
 from services.collection.user_collection_statistics_service import UserCollectionStatisticsService
 
 
@@ -411,7 +412,11 @@ class CollectionController:
             UserCollectionQueryService: Service de consultation configure.
         """
 
-        return UserCollectionQueryService(self.database_configuration_class.from_environment())
+        configuration = self.database_configuration_class.from_environment()
+        return UserCollectionQueryService(
+            configuration,
+            game_image_repository=SqlAlchemyGameImageRepository(configuration.schema_name),
+        )
 
     def _create_default_collection_statistics_service(self):
         """Construit le service de statistiques detaillees depuis l'environnement.

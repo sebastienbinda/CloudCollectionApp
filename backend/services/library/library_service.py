@@ -19,6 +19,7 @@ from sqlalchemy.engine import Engine
 from services.database.database_configuration import DatabaseConfiguration
 from services.database.game_repository import SqlAlchemyGameRepository
 from services.database.platform_image_repository import SqlAlchemyPlatformImageRepository
+from services.database.game_image_repository import SqlAlchemyGameImageRepository
 from services.database.platform_repository import SqlAlchemyPlatformRepository
 from services.database.studio_repository import SqlAlchemyStudioRepository
 from services.users import UserCollectionNameNormalizer
@@ -45,6 +46,7 @@ class LibraryService:
         configuration: DatabaseConfiguration,
         platform_repository: PublicLibraryPlatformRepository | None = None,
         platform_image_repository: PublicLibraryPlatformImageRepository | None = None,
+        game_image_repository=None,
         studio_repository: PublicLibraryStudioRepository | None = None,
         game_repository: PublicLibraryGameRepository | None = None,
         engine: Engine | None = None,
@@ -86,6 +88,7 @@ class LibraryService:
             platform_image_repository
             or SqlAlchemyPlatformImageRepository(configuration.schema_name)
         )
+        self.game_image_repository = game_image_repository
         self.studio_repository = studio_repository or SqlAlchemyStudioRepository(
             configuration.schema_name,
             resolved_normalizer,
@@ -202,6 +205,9 @@ class LibraryService:
                 rows,
                 effective_current_user_id,
             )
+            if self.game_image_repository is not None:
+                for row in rows:
+                    row["images"] = self.game_image_repository.list_accepted_images(connection, int(row["id"]))
         return {
             "page": self.payload_serializer.page_payload(criteria, total_elements),
             "games": [self.payload_serializer.game_payload(row) for row in rows],
@@ -234,6 +240,9 @@ class LibraryService:
                 str(requester_profile or "").strip().upper() == "ADMIN",
                 current_user_id,
             )
+            if row is not None and self.game_image_repository is not None:
+                row = dict(row)
+                row["images"] = self.game_image_repository.list_accepted_images(connection, game_id)
         return None if row is None else self.payload_serializer.game_payload(row)
 
     def get_platform(self, platform_id: int) -> dict[str, Any] | None:

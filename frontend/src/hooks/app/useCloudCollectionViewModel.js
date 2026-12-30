@@ -33,6 +33,7 @@ import useAdminLibraryCsvImportAction from "../library/useAdminLibraryCsvImportA
 import useLibraryResetAction from "../library/useLibraryResetAction";
 import useLibraryStudios from "../library/useLibraryStudios";
 import usePlatformImageModeration from "../library/usePlatformImageModeration";
+import useGameImageModeration from "../library/useGameImageModeration";
 import usePlatformCatalogSyncAction from "../library/usePlatformCatalogSyncAction";
 import useAppNavigation from "../navigation/useAppNavigation";
 import useGameResultNavigation from "../navigation/useGameResultNavigation";
@@ -184,6 +185,10 @@ function useCloudCollectionViewModel() {
     canUpdateStatus: session.actionPermissions.canUpdatePlatformImageStatus,
     canUpdateType: session.actionPermissions.canUpdatePlatformImageType,
   });
+  const gameImageModeration = useGameImageModeration({
+    enabled: navigation.currentView === "platformImageModeration" &&
+      session.authenticatedProfile === "ADMIN" && session.actionPermissions.canModeratePlatformImages,
+  });
   const odsDownload = useOdsDownload();
   const userCollectionOnboarding = useUserCollectionOnboarding({
     hasAccessToken: canUseCollectionViews && session.authenticatedProfile !== "GUEST",
@@ -295,7 +300,8 @@ function useCloudCollectionViewModel() {
       platformCatalogSyncError: platformCatalogSyncAction.platformCatalogSyncError,
       platformCatalogSyncMessage: platformCatalogSyncAction.platformCatalogSyncMessage,
       isSyncingPlatformCatalog: platformCatalogSyncAction.isSyncingPlatformCatalog,
-      platformImageModeration,
+    platformImageModeration,
+    gameImageModeration,
       reinitializationError: userCollectionReinitialization.reinitializationError,
       isReinitializingCollection: userCollectionReinitialization.isReinitializingCollection,
       selectedCollectionFileName: userCollectionOnboarding.selectedCollectionFileName,

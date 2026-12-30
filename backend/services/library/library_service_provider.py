@@ -14,6 +14,7 @@ from threading import Lock
 from typing import Callable
 
 from services.database.database_configuration import DatabaseConfiguration
+from services.database.game_image_repository import SqlAlchemyGameImageRepository
 
 from .library_service import LibraryService
 
@@ -91,4 +92,8 @@ class LibraryServiceProvider:
             LibraryService: Service configure depuis l'environnement.
         """
 
-        return LibraryService(DatabaseConfiguration.from_environment())
+        configuration = DatabaseConfiguration.from_environment()
+        return LibraryService(
+            configuration,
+            game_image_repository=SqlAlchemyGameImageRepository(configuration.schema_name),
+        )

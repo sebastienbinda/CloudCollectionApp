@@ -12,7 +12,7 @@ endpoints that expose the global reference database.
 - The Bibliotheque is read-only: it must never create, update or delete data.
 - The Bibliotheque reads only the global reference tables:
   - `t_platform`;
-  - `t_platform_image` for accepted platform images only;
+  - `t_platform_image` and `t_game_image` for accepted images only;
   - `t_studio`;
   - `t_game`.
 - The Bibliotheque must not expose private user data from `t_user`,
@@ -21,7 +21,7 @@ endpoints that expose the global reference database.
   Bibliotheque pages and endpoints remain consultation-only.
 - Public Bibliotheque API calls must not require or send authentication headers.
 - The only write-capable Bibliotheque route is the protected administrator
-  reset endpoint documented below, plus protected platform image upload and
+  reset endpoint documented below, plus protected platform and game image upload and
   moderation endpoints. They are not part of the public consultation API and
   must require their documented profiles.
 
@@ -77,10 +77,18 @@ platform detail payload: the `MAIN` image is featured, otherwise the first
 carousel. It must not display connected-user collection values or images still
 waiting for validation.
 
-Authenticated non-`ADMIN` users may propose a new image from this public
+Authenticated `USER` and `ADMIN` users may propose a new image from this public
 platform detail page. The upload uses multipart field `image` and is protected;
 the public page displays only the backend response message, not the pending
 image before administrator acceptance.
+
+The `/bibliotheque/jeux/<game_id>` detail page applies the same rules to game
+images: the accepted `MAIN` image is featured, otherwise the first accepted
+image is used. Authenticated `USER` and `ADMIN` accounts may propose an image
+from this page, while images waiting for validation remain hidden.
+The proposing user or an administrator may delete an accepted image from the
+detail page. When the main image is deleted, the next accepted image becomes
+the main image automatically.
 
 ## Backend Endpoints
 
@@ -92,6 +100,7 @@ The public backend endpoints are:
 | `GET` | `/api/library/platforms` | Lists global platforms. |
 | `GET` | `/api/library/platforms/<platform_id>` | Returns one global platform with aliases. |
 | `GET` | `/api/library/platforms/<platform_id>/image/<image_id>` | Returns one accepted platform image file. |
+| `GET` | `/api/library/games/<game_id>/image/<image_id>` | Returns one accepted game image file. |
 | `GET` | `/api/library/studios` | Lists global studios. |
 | `GET` | `/api/library/games` | Lists global games. |
 | `GET` | `/api/library/games/<game_id>` | Returns one global game. |
@@ -148,6 +157,11 @@ only accepted platform image metadata. `GET
 /api/library/platforms/<platform_id>/image/<image_id>` returns `404` when the
 image is unknown, missing on disk or not accepted.
 
+`GET /api/library/games` and `GET /api/library/games/<game_id>` include an
+`images` array containing only accepted game image metadata. The corresponding
+public file route returns `404` when the image is unknown, missing on disk or
+not accepted.
+
 ## Protected Library Write Endpoints
 
 `POST /api/library/platforms/<platform_id>/image` is an authenticated endpoint
@@ -192,7 +206,7 @@ Only one reset can run at a time. A second launch attempt returns `409`.
 ## Architecture Rules
 
 - Frontend HTTP details stay in `frontend/src/services/LibraryApi.js`.
-- Protected admin reset and platform image moderation HTTP details stay outside
+- Protected admin reset and platform/game image moderation HTTP details stay outside
   the public `LibraryApi` client so public read-only calls and administrative
   actions remain separated.
 - Library state orchestration stays under `frontend/src/hooks/library/`.
@@ -212,7 +226,7 @@ When changing the Bibliotheque feature:
 - verify that `POST /api/library/reset` remains protected by profile `ADMIN`;
 - verify that image upload remains protected by at least profile `USER`;
 - verify that image moderation remains protected by profile `ADMIN`;
-- verify that pending images are not returned by public platform detail or image
+- verify that pending images are not returned by public platform/game detail or image
   file routes;
 - verify that list endpoints remain read-only and paginated;
 - verify that no private user table is exposed by repository queries;

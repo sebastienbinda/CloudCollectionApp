@@ -85,6 +85,67 @@ class LibraryApi {
   }
 
   /**
+   * Depose une image proposee pour un jeu global.
+   *
+   * @param {string|number} gameId - Identifiant du jeu cible.
+   * @param {File} imageFile - Fichier image selectionne.
+   * @returns {Promise<Object>} Objet contenant l'image creee.
+   * @throws {Error} Si le backend refuse le fichier.
+   */
+  static async uploadGameImage(gameId, imageFile) {
+    const formData = new FormData();
+    formData.append("image", imageFile);
+    const requestOptions = { method: "POST", headers: AuthApi.getAuthorizationHeaders(), body: formData };
+    const fallbackMessage = "Impossible d'envoyer l'image du jeu.";
+    const response = await BackendAvailabilityGuard.fetch(
+      `/api/library/games/${encodeURIComponent(gameId)}/image`, requestOptions
+    );
+    const data = await this.parseJsonResponse(response, fallbackMessage);
+    if (!response.ok) {
+      if (AuthApi.isExpiredAuthenticatedResponse(response, requestOptions)) AuthApi.handleExpiredSession(response);
+      throw new Error(data.error || fallbackMessage);
+    }
+    return data;
+  }
+
+  /**
+   * Supprime une image de jeu si l'utilisateur en est le proposant ou un administrateur.
+   *
+   * @param {string|number} gameId - Identifiant du jeu.
+   * @param {string|number} imageId - Identifiant de l'image.
+   * @returns {Promise<Object>} Résultat de suppression et image éventuellement promue.
+   * @throws {Error} Si la suppression est refusée ou échoue.
+   */
+  static async deleteGameImage(gameId, imageId) {
+    const requestOptions = { method: "DELETE", headers: AuthApi.getAuthorizationHeaders() };
+    const fallbackMessage = "Impossible de supprimer l'image du jeu.";
+    const response = await BackendAvailabilityGuard.fetch(
+      `/api/library/games/${encodeURIComponent(gameId)}/image/${encodeURIComponent(imageId)}`,
+      requestOptions
+    );
+    const data = await this.parseJsonResponse(response, fallbackMessage);
+    if (!response.ok) {
+      if (AuthApi.isExpiredAuthenticatedResponse(response, requestOptions)) AuthApi.handleExpiredSession(response);
+      throw new Error(data.error || fallbackMessage);
+    }
+    return data;
+  }
+
+  /**
+   * Construit l'URL publique d'une image acceptee de jeu.
+   *
+   * @param {string|number} gameId - Identifiant du jeu.
+   * @param {string|number} imageId - Identifiant de l'image.
+   * @param {string|number} cacheVersion - Version optionnelle du cache.
+   * @returns {string} URL de l'image.
+   */
+  static buildGameImageUrl(gameId, imageId, cacheVersion = "") {
+    const baseUrl = `/api/library/games/${encodeURIComponent(gameId)}/image/${encodeURIComponent(imageId)}`;
+    const version = String(cacheVersion || "").trim();
+    return version ? `${baseUrl}?v=${encodeURIComponent(version)}` : baseUrl;
+  }
+
+  /**
    * Construit l'URL publique d'une image acceptee.
    *
    * @param {string|number} platformId - Identifiant de plateforme.
