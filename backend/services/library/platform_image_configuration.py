@@ -26,6 +26,7 @@ class PlatformImageConfiguration:
         max_pending_images_per_user (int): Nombre maximal d'images en attente par utilisateur.
         max_pending_bytes_per_user (int): Taille maximale en attente par utilisateur.
         max_total_bytes (int): Taille maximale totale des images stockees.
+        max_display_dimension (int): Taille maximale du plus grand cote en pixels.
     """
 
     image_directory_path: str
@@ -33,9 +34,11 @@ class PlatformImageConfiguration:
     max_pending_images_per_user: int = 100
     max_pending_bytes_per_user: int = 52428800
     max_total_bytes: int = 1073741824
+    max_display_dimension: int = 2048
 
     DEFAULT_IMAGE_DIRECTORY_PATH = "/images"
     DEFAULT_MAX_UPLOAD_BYTES = 10485760
+    DEFAULT_MAX_DISPLAY_DIMENSION = 2048
     DEFAULT_MAX_PENDING_IMAGES_PER_USER = 100
     DEFAULT_MAX_PENDING_BYTES_PER_USER = 52428800
     DEFAULT_MAX_TOTAL_BYTES = 1073741824
@@ -62,6 +65,10 @@ class PlatformImageConfiguration:
             max_upload_bytes=cls._read_positive_int(
                 "PLATFORM_IMAGE_MAX_UPLOAD_BYTES",
                 cls.DEFAULT_MAX_UPLOAD_BYTES,
+            ),
+            max_display_dimension=cls._read_positive_int(
+                "PLATFORM_IMAGE_MAX_DISPLAY_DIMENSION",
+                cls.DEFAULT_MAX_DISPLAY_DIMENSION,
             ),
             max_pending_images_per_user=cls._read_positive_int(
                 "PLATFORM_IMAGE_MAX_PENDING_IMAGES_PER_USER",
@@ -96,6 +103,10 @@ class PlatformImageConfiguration:
             raise ValueError("BACKEND_IMG_DIR est requis pour stocker les images.")
         if self.max_upload_bytes <= 0:
             raise ValueError("PLATFORM_IMAGE_MAX_UPLOAD_BYTES doit etre un entier positif.")
+        if self.max_display_dimension <= 0:
+            raise ValueError(
+                "PLATFORM_IMAGE_MAX_DISPLAY_DIMENSION doit etre un entier positif."
+            )
         if self.max_pending_images_per_user <= 0:
             raise ValueError(
                 "PLATFORM_IMAGE_MAX_PENDING_IMAGES_PER_USER doit etre un entier positif."

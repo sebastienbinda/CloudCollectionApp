@@ -59,6 +59,42 @@ class ImageMetadataSanitizerTest(unittest.TestCase):
                 10,
             )
 
+    def test_sanitize_reduces_large_images_to_display_resolution(self):
+        """Le nettoyage reduit le plus grand cote sans changer les proportions."""
+        source = BytesIO()
+        Image.new("RGB", (4000, 1000), (10, 20, 30)).save(source, format="JPEG")
+
+        result = ImageMetadataSanitizer.sanitize(
+            FileStorage(
+                stream=BytesIO(source.getvalue()),
+                filename="large-photo.jpg",
+                content_type="image/jpeg",
+            ),
+            1024 * 1024,
+            max_display_dimension=800,
+        )
+
+        with Image.open(BytesIO(result)) as sanitized:
+            self.assertEqual((800, 200), sanitized.size)
+
+    def test_sanitize_does_not_upscale_small_images(self):
+        """Le nettoyage conserve la resolution des petites images."""
+        source = BytesIO()
+        Image.new("RGB", (320, 240), (10, 20, 30)).save(source, format="JPEG")
+
+        result = ImageMetadataSanitizer.sanitize(
+            FileStorage(
+                stream=BytesIO(source.getvalue()),
+                filename="small-photo.jpg",
+                content_type="image/jpeg",
+            ),
+            1024 * 1024,
+            max_display_dimension=800,
+        )
+
+        with Image.open(BytesIO(result)) as sanitized:
+            self.assertEqual((320, 240), sanitized.size)
+
     def test_sanitize_converts_heic_to_jpeg_without_private_metadata(self):
         """Le nettoyage convertit un HEIC en JPEG et supprime ses metadonnees."""
         source = BytesIO()

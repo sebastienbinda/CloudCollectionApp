@@ -424,7 +424,9 @@ class PlatformImageService:
         if sanitizer is not None:
             try:
                 content = sanitizer.sanitize(
-                    uploaded_file, self.image_configuration.max_upload_bytes
+                    uploaded_file,
+                    self.image_configuration.max_upload_bytes,
+                    self.image_configuration.max_display_dimension,
                 )
                 self.storage_guard.validate_uploaded_bytes(len(content), storage_usage)
             except PlatformImageStorageLimitExceededError:

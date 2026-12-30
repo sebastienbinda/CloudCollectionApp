@@ -245,7 +245,9 @@ class GameImageService:
         if sanitizer is not None:
             try:
                 content = sanitizer.sanitize(
-                    uploaded_file, self.image_configuration.max_upload_bytes
+                    uploaded_file,
+                    self.image_configuration.max_upload_bytes,
+                    self.image_configuration.max_display_dimension,
                 )
             except ValueError as exc:
                 raise GameImageError(str(exc)) from exc
