@@ -381,7 +381,6 @@ jobs:
   docker-images:
     name: Build and publish Docker images
     runs-on: ubuntu-latest
-    if: startsWith(github.ref, 'refs/tags/') && needs.backend-tests.result == 'success' && needs.backend-audit.result == 'success' && needs.frontend-tests.result == 'success' && needs.frontend-audit.result == 'success' && needs.frontend-build.result == 'success'
     needs:
       - backend-tests
       - backend-audit
