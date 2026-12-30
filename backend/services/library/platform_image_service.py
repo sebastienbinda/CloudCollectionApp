@@ -32,6 +32,7 @@ from services.library.library_query_contract import LibraryPageRequest
 from .platform_image_moderation_query import PlatformImageModerationQueryParser
 from .platform_image_admin_notifier import PlatformImageAdminNotifier
 from .platform_image_configuration import PlatformImageConfiguration
+from .image_metadata_sanitizer import ImageMetadataSanitizer
 from .platform_image_storage_guard import (
     PlatformImageStorageGuard,
     PlatformImageStorageLimitExceededError,
@@ -131,6 +132,7 @@ class PlatformImageService:
             moderation_query_parser or PlatformImageModerationQueryParser()
         )
         self.storage_guard = PlatformImageStorageGuard(image_configuration)
+        self.image_sanitizer = ImageMetadataSanitizer()
 
     @classmethod
     def from_environment(cls) -> "PlatformImageService":
@@ -397,6 +399,23 @@ class PlatformImageService:
         platform_directory = storage_root / "platforms" / self._slugify(platform_name, platform_id)
         platform_directory.mkdir(parents=True, exist_ok=True)
         target_path = self._resolve_available_path(platform_directory, original_filename)
+        sanitizer = getattr(self, "image_sanitizer", None)
+        if sanitizer is not None:
+            try:
+                content = sanitizer.sanitize(
+                    uploaded_file, self.image_configuration.max_upload_bytes
+                )
+                self.storage_guard.validate_uploaded_bytes(len(content), storage_usage)
+            except PlatformImageStorageLimitExceededError:
+                raise
+            except ValueError as exc:
+                raise PlatformImageValidationError(str(exc)) from exc
+            try:
+                target_path.write_bytes(content)
+            except Exception:
+                target_path.unlink(missing_ok=True)
+                raise
+            return target_path, len(content)
         bytes_written = 0
         with target_path.open("wb") as target_file:
             while True:

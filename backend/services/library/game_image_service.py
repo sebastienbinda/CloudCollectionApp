@@ -10,7 +10,7 @@ import mimetypes
 from pathlib import Path
 import re
 import unicodedata
-from typing import Any
+from typing import Any, Sequence
 
 from sqlalchemy import create_engine
 from sqlalchemy.engine import Engine
@@ -19,7 +19,13 @@ from werkzeug.datastructures import FileStorage
 from services.database.database_configuration import DatabaseConfiguration
 from services.database.game_image_repository import SqlAlchemyGameImageRepository
 from services.database.user_repository import SqlAlchemyUserRepository
+from .game_image_category import GameImageCategory
+from .image_metadata_sanitizer import ImageMetadataSanitizer
 from .platform_image_configuration import PlatformImageConfiguration
+from .platform_image_storage_guard import (
+    PlatformImageStorageGuard,
+    PlatformImageStorageLimitExceededError,
+)
 
 
 class GameImageError(ValueError):
@@ -28,6 +34,10 @@ class GameImageError(ValueError):
 
 class GameImagePermissionError(GameImageError):
     """Erreur indiquant que l'utilisateur ne possède pas l'image."""
+
+
+class GameImageCategoryError(GameImageError):
+    """Erreur indiquant qu'une categorie admin est absente ou invalide."""
 
 
 class GameImageService:
@@ -47,6 +57,8 @@ class GameImageService:
         self.engine = engine or create_engine(database_configuration.database_url)
         self.repository = image_repository or SqlAlchemyGameImageRepository(database_configuration.schema_name)
         self.user_repository = user_repository or SqlAlchemyUserRepository(database_configuration)
+        self.storage_guard = PlatformImageStorageGuard(image_configuration)
+        self.image_sanitizer = ImageMetadataSanitizer()
 
     @classmethod
     def from_environment(cls) -> "GameImageService":
@@ -55,32 +67,61 @@ class GameImageService:
 
     def upload_image(self, game_id: int, uploaded_file: FileStorage | None, user_email: str) -> dict[str, Any]:
         """Stocke une proposition d'image en attente de validation."""
-        if uploaded_file is None or not uploaded_file.filename:
+        result = self.upload_images(game_id, [uploaded_file], user_email)
+        return result["images"][0]
+
+    def upload_images(self, game_id: int, uploaded_files: Sequence[FileStorage | None], user_email: str) -> dict[str, Any]:
+        """Stocke plusieurs propositions d'images en attente de validation.
+
+        Args:
+            game_id (int): Identifiant du jeu cible.
+            uploaded_files (Sequence[FileStorage | None]): Fichiers multipart recus.
+            user_email (str): Email de l'utilisateur proposant les images.
+
+        Returns:
+            dict[str, Any]: Liste des images creees.
+
+        Raises:
+            GameImageError: Si un fichier est absent, invalide ou trop volumineux.
+        """
+        files = list(uploaded_files or [])
+        if not files or any(uploaded_file is None or not uploaded_file.filename for uploaded_file in files):
             raise GameImageError("Le champ multipart image est requis.")
-        filename = Path(uploaded_file.filename).name
-        extension = filename.rsplit(".", 1)[-1].lower() if "." in filename else ""
-        if extension not in self.ALLOWED_EXTENSIONS or uploaded_file.mimetype not in self.ALLOWED_MIME_TYPES:
-            raise GameImageError("Format d'image invalide.")
+        filenames = [self._validate_uploaded_file(uploaded_file) for uploaded_file in files]
         user_id = self.user_repository.find_user_id_by_email(str(user_email or "").strip().lower())
         if user_id is None:
             raise GameImageError("Utilisateur connecte introuvable.")
+        created_paths = []
         with self.engine.begin() as connection:
             game = self.repository.find_game(connection, game_id)
             if game is None:
                 raise GameImageError("Jeu inconnu.")
+            try:
+                usage = self.storage_guard.usage_from_mapping(
+                    self.repository.get_storage_usage(connection, int(user_id))
+                )
+                self.storage_guard.validate_existing_usage(usage)
+                self.storage_guard.validate_uploaded_count(len(files), usage)
+            except PlatformImageStorageLimitExceededError as exc:
+                raise GameImageError(str(exc)) from exc
             root = self.image_configuration.ensure_image_directory()
             directory = root / "games" / self._slugify(str(game["name"]), game_id)
             directory.mkdir(parents=True, exist_ok=True)
-            target = self._available_path(directory, filename)
-            size = self._copy(uploaded_file, target)
             try:
-                image = self.repository.create_waiting_image(
-                    connection, game_id, str(target), size, int(user_id), datetime.now(timezone.utc).replace(tzinfo=None)
-                )
+                images = []
+                for uploaded_file, filename in zip(files, filenames):
+                    target = self._available_path(directory, filename)
+                    size = self._copy(uploaded_file, target)
+                    created_paths.append(target)
+                    images.append(self.repository.create_waiting_image(
+                        connection, game_id, str(target), size, int(user_id),
+                        datetime.now(timezone.utc).replace(tzinfo=None)
+                    ))
             except Exception:
-                target.unlink(missing_ok=True)
+                for path in created_paths:
+                    path.unlink(missing_ok=True)
                 raise
-        return self._payload(image)
+        return {"images": [self._payload(image) for image in images], "count": len(images)}
 
     def accepted_file(self, game_id: int, image_id: int):
         """Retourne le fichier d'une image acceptee."""
@@ -98,14 +139,40 @@ class GameImageService:
         """Liste les images de jeux a moderer."""
         with self.engine.connect() as connection:
             rows = self.repository.list_moderation_images(connection, status)
-        return {"images": [self._moderation_payload(row) for row in rows]}
+            storage_summary = self.repository.get_global_storage_summary(connection)
+        return {
+            "images": [self._moderation_payload(row) for row in rows],
+            "storage_summary": {
+                "total_images": int(storage_summary.get("total_images") or 0),
+                "total_size_bytes": int(storage_summary.get("total_size_bytes") or 0),
+            },
+        }
 
-    def update_status(self, game_id: int, image_id: int, status: str) -> dict[str, Any]:
-        """Accepte ou refuse une image."""
+    def update_status(self, game_id: int, image_id: int, status: str,
+                      category: str | None = None) -> dict[str, Any]:
+        """Accepte ou refuse une image avec une categorie admin.
+
+        Args:
+            game_id (int): Identifiant du jeu.
+            image_id (int): Identifiant de l'image.
+            status (str): Statut cible, ``accepted`` ou ``refused``.
+            category (str | None): Categorie obligatoire lors de l'acceptation.
+
+        Returns:
+            dict[str, Any]: Image modifiee ou supprimee.
+
+        Raises:
+            GameImageError: Si le statut ou la categorie est invalide.
+        """
         normalized = str(status or "").strip().lower()
         with self.engine.begin() as connection:
             if normalized == "accepted":
-                image = self.repository.update_status(connection, game_id, image_id, "ACCEPTED")
+                normalized_category = str(category or "").strip().upper()
+                if not GameImageCategory.is_valid(normalized_category):
+                    raise GameImageCategoryError("Une categorie est obligatoire pour accepter l'image.")
+                image = self.repository.update_status(
+                    connection, game_id, image_id, "ACCEPTED", normalized_category
+                )
             elif normalized == "refused":
                 image = self.repository.delete_image(connection, game_id, image_id)
             else:
@@ -165,6 +232,16 @@ class GameImageService:
         }
 
     def _copy(self, uploaded_file: FileStorage, target: Path) -> int:
+        sanitizer = getattr(self, "image_sanitizer", None)
+        if sanitizer is not None:
+            try:
+                content = sanitizer.sanitize(
+                    uploaded_file, self.image_configuration.max_upload_bytes
+                )
+            except ValueError as exc:
+                raise GameImageError(str(exc)) from exc
+            target.write_bytes(content)
+            return len(content)
         size = 0
         with target.open("wb") as destination:
             while chunk := uploaded_file.stream.read(1024 * 1024):
@@ -177,6 +254,14 @@ class GameImageService:
             target.unlink(missing_ok=True)
             raise GameImageError("Image vide.")
         return size
+
+    def _validate_uploaded_file(self, uploaded_file: FileStorage) -> str:
+        """Valide le nom et le type MIME d'un fichier uploadé."""
+        filename = Path(uploaded_file.filename).name
+        extension = filename.rsplit(".", 1)[-1].lower() if "." in filename else ""
+        if extension not in self.ALLOWED_EXTENSIONS or uploaded_file.mimetype not in self.ALLOWED_MIME_TYPES:
+            raise GameImageError("Format d'image invalide.")
+        return filename
 
     @staticmethod
     def _available_path(directory: Path, filename: str) -> Path:
@@ -202,7 +287,8 @@ class GameImageService:
     @staticmethod
     def _payload(image: dict[str, Any]) -> dict[str, Any]:
         return {"id": int(image["id"]), "game_id": int(image["game_id"]), "file_size_bytes": int(image.get("file_size_bytes") or 0),
-                "type": str(image["type"]), "status": str(image["status"]), "user_id": int(image["user_id"])}
+                "type": str(image["type"]), "status": str(image["status"]),
+                "category": image.get("category"), "user_id": int(image["user_id"])}
 
     def _moderation_payload(self, image: dict[str, Any]) -> dict[str, Any]:
         payload = self._payload(image)

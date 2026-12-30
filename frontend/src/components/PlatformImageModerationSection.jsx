@@ -12,10 +12,12 @@
  *
  * Description : section admin de moderation des images de plateformes.
  */
+import { useState } from "react";
 import ProgressBar from "./ProgressBar";
 import TableComponent from "./TableComponent";
 
 const COLUMNS = [
+  "selection",
   "platform_name",
   "status",
   "type",
@@ -26,6 +28,7 @@ const COLUMNS = [
   "creation_date",
 ];
 const COLUMN_LABELS = {
+  selection: "Selection",
   platform_name: "Plateforme",
   status: "Statut",
   type: "Type",
@@ -49,16 +52,53 @@ const SORTABLE_COLUMNS = ["platform_name", "status", "type", "creation_date"];
  * @throws {void} Ne leve pas d'exception pendant le rendu React.
  */
 function PlatformImageModerationSection({ moderation }) {
+  const [selectedImageIds, setSelectedImageIds] = useState([]);
+  const [validationImages, setValidationImages] = useState(null);
+  const [validationType, setValidationType] = useState("OTHER");
+  const [validationMode, setValidationMode] = useState("validate");
   if (!moderation?.enabled) {
     return null;
   }
+
+  const selectedImages = moderation.images.filter((image) => selectedImageIds.includes(image.id));
+  const selectedWaitingImages = selectedImages.filter((image) => image.status === "WAITING_VALIDATION");
+  const selectedAcceptedImages = selectedImages.filter((image) => image.status === "ACCEPTED");
+  const toggleImage = (image) => setSelectedImageIds((current) => current.includes(image.id)
+    ? current.filter((id) => id !== image.id) : [...current, image.id]);
+  const toggleAll = () => setSelectedImageIds(
+    selectedImageIds.length === moderation.images.length ? [] : moderation.images.map((image) => image.id)
+  );
+  const openValidation = (images) => {
+    setValidationImages(images);
+    setValidationType("OTHER");
+    setValidationMode("validate");
+  };
+  const openModification = (images) => {
+    setValidationImages(images);
+    setValidationType(images[0]?.type === "MAIN" ? "MAIN" : "OTHER");
+    setValidationMode("modify");
+  };
+  const validateImages = async () => {
+    if (validationMode === "modify") {
+      await moderation.modifyImages(validationImages, validationType);
+    } else {
+      await moderation.acceptImages(validationImages, validationType);
+    }
+    setValidationImages(null);
+    setSelectedImageIds([]);
+  };
+  const refuseSelectedImages = async () => {
+    if (!selectedWaitingImages.length || !window.confirm(`Refuser ${selectedWaitingImages.length} image(s) ?`)) return;
+    await moderation.refuseImages(selectedWaitingImages);
+    setSelectedImageIds([]);
+  };
 
   return (
     <section className="platformImageModerationSection" aria-label="Moderation des images">
       <div className="platformImageModerationHeader">
         <div>
           <span>Images</span>
-          <h2>Moderation des images de plateformes</h2>
+          <h2>Images de plateformes</h2>
         </div>
         <button type="button" onClick={moderation.refresh} disabled={moderation.isLoading}>
           Actualiser
@@ -106,6 +146,17 @@ function PlatformImageModerationSection({ moderation }) {
         </div>
       </div>
 
+      <div className="imageModerationBulkActions">
+        <label className="imageModerationSelectionToggle">
+          <input type="checkbox" checked={moderation.images.length > 0 && selectedImageIds.length === moderation.images.length} onChange={toggleAll} />
+          Sélectionner les images affichées
+        </label>
+        <span>{selectedImages.length} sélectionnée(s)</span>
+        <button type="button" onClick={() => openValidation(selectedWaitingImages)} disabled={!selectedWaitingImages.length || moderation.isLoading}>Valider la sélection</button>
+        <button type="button" className="dangerButton" onClick={refuseSelectedImages} disabled={!selectedWaitingImages.length || moderation.isLoading}>Refuser la sélection</button>
+        <button type="button" onClick={() => openModification(selectedAcceptedImages)} disabled={!selectedAcceptedImages.length || !moderation.canUpdateType || moderation.isLoading}>Modifier la sélection</button>
+      </div>
+
       {moderation.isLoading ? <ProgressBar label="Chargement des images a moderer" /> : null}
       {moderation.error ? <p className="error">{moderation.error}</p> : null}
       {moderation.message ? <p className="success">{moderation.message}</p> : null}
@@ -127,9 +178,9 @@ function PlatformImageModerationSection({ moderation }) {
           getRowKey={(image) => image.id}
           getCellValue={(image, column) => image[column]}
           formatCellValue={(column, value, image) =>
-            formatCellValue(column, value, image, moderation)
+            formatCellValue(column, value, image, moderation, selectedImageIds, toggleImage)
           }
-          renderRowActions={(image) => renderRowActions(image, moderation)}
+          renderRowActions={(image) => renderRowActions(image, moderation, openValidation, openModification)}
           pagination={{
             page: moderation.pageInfo.page,
             size: moderation.pageInfo.size,
@@ -149,6 +200,16 @@ function PlatformImageModerationSection({ moderation }) {
           onClose={moderation.closePreview}
         />
       ) : null}
+      {validationImages ? (
+        <ValidationDialog
+          imageCount={validationImages.length}
+          mode={validationMode}
+          validationType={validationType}
+          setValidationType={setValidationType}
+          onCancel={() => setValidationImages(null)}
+          onConfirm={validateImages}
+        />
+      ) : null}
     </section>
   );
 }
@@ -163,7 +224,17 @@ function PlatformImageModerationSection({ moderation }) {
  * @returns {string|import("react").JSX.Element} Cellule formatee.
  * @throws {void} Ne leve pas d'exception.
  */
-function formatCellValue(column, value, image, moderation) {
+function formatCellValue(column, value, image, moderation, selectedImageIds, toggleImage) {
+  if (column === "selection") {
+    return (
+      <input
+        type="checkbox"
+        checked={selectedImageIds.includes(image.id)}
+        onChange={() => toggleImage(image)}
+        aria-label={`Sélectionner l'image ${image.id}`}
+      />
+    );
+  }
   if (column === "thumbnail") {
     if (!image.moderation_preview_url) {
       return <span className="platformImageThumbnailUnavailable">Miniature indisponible</span>;
@@ -229,36 +300,61 @@ function formatMegabytes(value) {
  * @returns {import("react").JSX.Element} Boutons d'action de moderation.
  * @throws {void} Ne leve pas d'exception.
  */
-function renderRowActions(image, moderation) {
+function renderRowActions(image, moderation, openValidation, openModification) {
   const isUpdating = moderation.updatingImageId === image.id;
   const isAccepted = image.status === "ACCEPTED";
-  const isMain = image.type === "MAIN";
 
   return (
     <div className="platformImageModerationActions">
       <button
         type="button"
-        onClick={() => moderation.acceptImage(image)}
+        onClick={() => openValidation([image])}
         disabled={!moderation.canUpdateStatus || isUpdating || isAccepted}
       >
-        Accepter
+        Valider
       </button>
+      {isAccepted ? (
+        <button
+          type="button"
+          onClick={() => openModification([image])}
+          disabled={!moderation.canUpdateType || isUpdating}
+        >
+          Modifier
+        </button>
+      ) : null}
       <button
         type="button"
         className="dangerButton"
-        onClick={() => moderation.refuseImage(image)}
+        onClick={() => {
+          const actionLabel = isAccepted ? "Supprimer cette image ?" : "Refuser cette image ?";
+          if (window.confirm(actionLabel)) moderation.refuseImage(image);
+        }}
         disabled={!moderation.canUpdateStatus || isUpdating}
       >
-        Refuser
+        {isAccepted ? "Supprimer l'image" : "Refuser"}
       </button>
-      <button
-        type="button"
-        className="secondaryButton"
-        onClick={() => moderation.setMainImage(image)}
-        disabled={!moderation.canUpdateType || isUpdating || isMain}
-      >
-        MAIN
-      </button>
+    </div>
+  );
+}
+
+function ValidationDialog({ imageCount, mode, validationType, setValidationType, onCancel, onConfirm }) {
+  return (
+    <div className="imageModerationDialogOverlay" role="presentation">
+      <div className="imageModerationDialog" role="dialog" aria-modal="true" aria-labelledby="platform-validation-title">
+        <h3 id="platform-validation-title">{mode === "modify" ? "Modifier" : "Valider"} {imageCount} image(s)</h3>
+        <label>
+          <span>Type</span>
+          <select value={validationType} onChange={(event) => setValidationType(event.target.value)}>
+            <option value="OTHER">Image secondaire</option>
+            <option value="MAIN">Image principale</option>
+          </select>
+        </label>
+        <p>Le type choisi sera appliqué à toutes les images sélectionnées.</p>
+        <div className="imageModerationDialogActions">
+          <button type="button" className="secondaryButton" onClick={onCancel}>Annuler</button>
+          <button type="button" onClick={onConfirm}>{mode === "modify" ? "Modifier" : "Valider"}</button>
+        </div>
+      </div>
     </div>
   );
 }

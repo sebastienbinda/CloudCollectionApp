@@ -160,14 +160,15 @@ image is unknown, missing on disk or not accepted.
 `GET /api/library/games` and `GET /api/library/games/<game_id>` include an
 `images` array containing only accepted game image metadata. The corresponding
 public file route returns `404` when the image is unknown, missing on disk or
-not accepted.
+not accepted. Each accepted image includes its category key.
 
 ## Protected Library Write Endpoints
 
 `POST /api/library/platforms/<platform_id>/image` is an authenticated endpoint
 for users with at least profile `USER`. It creates a proposed image with
 `status = WAITING_VALIDATION`, `type = OTHER` and `user_id` resolved from the
-Bearer token subject. The request must use multipart field `image`; accepted
+Bearer token subject. The request must use multipart field `image`; the field
+may be repeated to propose several images in one request. Accepted
 MIME types are JPEG, PNG, WebP and GIF. Invalid files return `422`, and unknown
 platforms return `404`.
 

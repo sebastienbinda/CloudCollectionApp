@@ -184,7 +184,7 @@ platform catalog only when route discovery confirms access to
 confirmation before inserting missing platforms and aliases from backend CSV
 resources, then display the insertion counters returned by the backend.
 
-For `ADMIN`, the Configuration page may expose a platform image moderation
+For `ADMIN`, the Configuration page may expose a Library image moderation
 section only when backend route discovery confirms access to
 `GET /api/library/platforms/images`. The section lists images with server-side
 pagination, status and platform filters, thumbnail preview, proposer `user_id`
@@ -194,11 +194,12 @@ removes the image from the local list after backend success. The `MAIN` action
 must call the protected type endpoint only when route discovery confirms access
 and refresh the list after success.
 
-The same Configuration area may expose game image moderation when route
+The same Configuration area exposes the game image moderation subsection when route
 discovery confirms `GET /api/library/games/images`. It uses server-side
 pagination and status/game filters, previews accepted or pending proposals,
 and applies accept, refuse and `MAIN` actions through the protected game image
-routes.
+routes. It displays the total number and total stored size of game images,
+alongside the equivalent platform-image indicators.
 
 The import onboarding page must remain a frontend workflow only: validation,
 deduplication, database updates and filesystem storage decisions belong to the

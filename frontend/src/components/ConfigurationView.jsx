@@ -249,8 +249,8 @@ function ConfigurationView({
         {isAdmin ? (
           <article className="adminActionCard">
             <span>Images</span>
-            <h2>Images de plateformes</h2>
-            <p>Ouvre la page de moderation des images proposees par les utilisateurs.</p>
+            <h2>Images de la Bibliotheque</h2>
+            <p>Ouvre la page de moderation des images de plateformes et de jeux proposees par les utilisateurs.</p>
             <button
               className="secondaryButton"
               type="button"

@@ -1,0 +1,60 @@
+# Projet : CloudCollectionApp
+# Date de creation : 2026-12-30
+# Auteurs : OpenAI ChatGPT, Codex, Binda Sébastien
+# Licence : Apache 2.0
+
+"""Tests du nettoyage des metadonnees d'images importees."""
+
+from io import BytesIO
+import unittest
+
+from PIL import Image
+from werkzeug.datastructures import FileStorage
+
+from services.library.image_metadata_sanitizer import ImageMetadataSanitizer
+
+
+class ImageMetadataSanitizerTest(unittest.TestCase):
+    """Verifie la suppression des informations privees des images."""
+
+    def test_sanitize_removes_exif_and_preserves_visible_image(self):
+        """Le nettoyage retire les EXIF tout en conservant les pixels."""
+        source = BytesIO()
+        image = Image.new("RGB", (3, 2), (25, 50, 75))
+        exif = image.getexif()
+        exif[306] = "Logiciel prive"
+        exif[36867] = "2026:12:30 13:00:00"
+        image.save(source, format="JPEG", exif=exif)
+
+        result = ImageMetadataSanitizer.sanitize(
+            FileStorage(stream=BytesIO(source.getvalue()), filename="photo.jpg", content_type="image/jpeg"),
+            1024 * 1024,
+        )
+
+        with Image.open(BytesIO(result)) as sanitized:
+            self.assertEqual((3, 2), sanitized.size)
+            self.assertEqual({}, dict(sanitized.getexif()))
+            self.assertNotIn("exif", sanitized.info)
+
+    def test_sanitize_rejects_invalid_image(self):
+        """Un fichier non image est refuse avant stockage."""
+        with self.assertRaisesRegex(ValueError, "illisible ou invalide"):
+            ImageMetadataSanitizer.sanitize(
+                FileStorage(stream=BytesIO(b"not-an-image"), filename="photo.png", content_type="image/png"),
+                1024,
+            )
+
+    def test_sanitize_rejects_result_above_size_limit(self):
+        """Le resultat reencode reste soumis a la limite d'upload."""
+        source = BytesIO()
+        Image.new("RGB", (20, 20), (10, 20, 30)).save(source, format="PNG")
+
+        with self.assertRaisesRegex(ValueError, "trop volumineuse"):
+            ImageMetadataSanitizer.sanitize(
+                FileStorage(stream=BytesIO(source.getvalue()), filename="photo.png", content_type="image/png"),
+                10,
+            )
+
+
+if __name__ == "__main__":
+    unittest.main()

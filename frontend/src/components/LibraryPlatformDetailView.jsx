@@ -12,10 +12,11 @@
  *
  * Description : page React de detail d'une plateforme publique.
  */
-import { useRef } from "react";
+import { useRef, useState } from "react";
 
 import { formatCellValue } from "../collectionUtils";
 import LibraryApi from "../services/LibraryApi";
+import ImagePrivacyNotice from "./ImagePrivacyNotice";
 import PageLayout from "./PageLayout";
 import ProgressBar from "./ProgressBar";
 
@@ -57,6 +58,7 @@ function LibraryPlatformDetailView({
   const normalizedProfile = String(authenticatedProfile || "").trim().toUpperCase();
   const canUploadImage = isAuthenticated && !["ADMIN", "GUEST"].includes(normalizedProfile);
   const imageInputRef = useRef(null);
+  const [isImagePrivacyDialogOpen, setIsImagePrivacyDialogOpen] = useState(false);
 
   return (
     <PageLayout
@@ -163,10 +165,18 @@ function LibraryPlatformDetailView({
               className="platformImageUploadForm"
               onSubmit={(event) => event.preventDefault()}
             >
+              <ImagePrivacyNotice
+                isOpen={isImagePrivacyDialogOpen}
+                onCancel={() => setIsImagePrivacyDialogOpen(false)}
+                onConfirm={() => {
+                  setIsImagePrivacyDialogOpen(false);
+                  imageInputRef.current?.click();
+                }}
+              />
               <button
                 type="button"
                 disabled={platformDetailPage?.isUploadingPlatformImage}
-                onClick={() => imageInputRef.current?.click()}
+                onClick={() => setIsImagePrivacyDialogOpen(true)}
               >
                 Ajouter une image
               </button>

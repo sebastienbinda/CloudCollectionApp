@@ -64,6 +64,16 @@ and game image upload. The recommended deployment value is `10485760` bytes
 (10 MiB), which is also the backend default when the variable is absent. The
 backend rejects the upload before persisting it when this limit is exceeded.
 
+Platform and game images are reencoded by the backend before persistence to
+remove private EXIF, GPS, capture-date, camera, IPTC, XMP and comment metadata.
+The visible orientation is preserved; undecodable image files are rejected.
+
+`PLATFORM_IMAGE_MAX_PENDING_IMAGES_PER_USER` limits the number of platform and
+game images awaiting administrator validation for one user. Its default is
+`100` when the variable is absent. The quota is shared by both image types;
+when it is reached, the user can submit new images after the administrator has
+validated pending submissions.
+
 With Docker `userns-remap`, host UID/GID values must be computed from the
 subordinate range start in `/etc/subuid` or `/etc/subgid` plus the container
 UID/GID. For example, with `dockremap:100000:65536` and `RUNTIME_UID=10001`,

@@ -10,14 +10,14 @@
  * Auteurs : OpenAI ChatGPT, Codex, Binda Sébastien
  * Licence : Apache 2.0
  *
- * Description : page admin dediee a la moderation des images de plateformes.
+ * Description : page admin dediee a la moderation des images de la Bibliotheque.
  */
 import PageLayout from "./PageLayout";
 import PlatformImageModerationSection from "./PlatformImageModerationSection";
 import GameImageModerationSection from "./GameImageModerationSection";
 
 /**
- * Affiche la page dediee a la moderation des images de plateformes.
+ * Affiche la page dediee a la moderation des images de la Bibliotheque.
  *
  * @param {Object} props - Etat de session, permissions et callbacks de navigation.
  * @returns {import("react").JSX.Element} Vue de moderation des images.
@@ -49,8 +49,8 @@ function PlatformImageModerationView({
     <PageLayout
       shellClassName="appShell configuration"
       eyebrow="Administration"
-      title="Images de plateformes"
-      subtitle="Moderez les images proposees pour les plateformes de la Bibliotheque."
+      title="Images de la Bibliotheque"
+      subtitle="Moderez les images proposees pour les plateformes et les jeux de la Bibliotheque."
       isAuthenticated={isAuthenticated}
       canUseCollectionViews={canUseCollectionViews}
       canViewCollection={canViewCollection}
@@ -78,7 +78,7 @@ function PlatformImageModerationView({
           <GameImageModerationSection moderation={gameImageModeration} />
         </>
       ) : (
-        <p className="error">La moderation des images de plateformes est indisponible.</p>
+        <p className="error">La moderation des images de la Bibliotheque est indisponible.</p>
       )}
     </PageLayout>
   );

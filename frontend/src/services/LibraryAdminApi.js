@@ -91,8 +91,13 @@ class LibraryAdminApi {
    * @returns {Promise<Object>} Image modifiee.
    * @throws {LibraryAdminApiError} Si l'action est refusee.
    */
-  static async updateGameImage(gameId, imageId, action, value) {
-    const requestOptions = { method: "PUT", headers: AuthApi.getAuthorizationHeaders() };
+  static async updateGameImage(gameId, imageId, action, value, payload = {}) {
+    const headers = AuthApi.getAuthorizationHeaders();
+    const requestOptions = { method: "PUT", headers };
+    if (Object.keys(payload).length) {
+      headers["Content-Type"] = "application/json";
+      requestOptions.body = JSON.stringify(payload);
+    }
     const response = await BackendAvailabilityGuard.fetch(
       `/api/library/games/${encodeURIComponent(gameId)}/image/${encodeURIComponent(imageId)}/${action}/${encodeURIComponent(value)}`,
       requestOptions
@@ -120,6 +125,30 @@ class LibraryAdminApi {
         response,
         {},
         "Impossible de charger l'image de plateforme.",
+        requestOptions
+      );
+    }
+    return response.blob();
+  }
+
+  /**
+   * Charge une image de jeu pour la moderation admin.
+   *
+   * @param {string} imageUrl - URL protegee de l'image de jeu.
+   * @returns {Promise<Blob>} Contenu binaire de l'image.
+   * @throws {LibraryAdminApiError} Si le fichier est refuse ou indisponible.
+   */
+  static async fetchGameImageBlob(imageUrl) {
+    const requestOptions = {
+      method: "GET",
+      headers: AuthApi.getAuthorizationHeaders(),
+    };
+    const response = await BackendAvailabilityGuard.fetch(imageUrl, requestOptions);
+    if (!response.ok) {
+      throw this.createErrorFromResponse(
+        response,
+        {},
+        "Impossible de charger l'image de jeu.",
         requestOptions
       );
     }

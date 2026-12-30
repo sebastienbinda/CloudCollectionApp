@@ -17,4 +17,5 @@ gunicorn
 pandas
 odfpy
 openpyxl
+Pillow
 psycopg[binary]

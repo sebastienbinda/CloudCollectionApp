@@ -36,9 +36,9 @@ class SqlAlchemyGameImageRepository:
         """Insere une image en attente de validation."""
         row = connection.execute(text(
             f'INSERT INTO "{self.schema_name}".t_game_image '
-            '(game_id, path, file_size_bytes, type, status, user_id, creation_date) '
-            "VALUES (:game_id, :path, :file_size_bytes, 'OTHER', 'WAITING_VALIDATION', :user_id, :creation_date) "
-            "RETURNING id, game_id, path, file_size_bytes, type, status, user_id, creation_date"
+            '(game_id, path, file_size_bytes, type, status, category, user_id, creation_date) '
+            "VALUES (:game_id, :path, :file_size_bytes, 'OTHER', 'WAITING_VALIDATION', NULL, :user_id, :creation_date) "
+            "RETURNING id, game_id, path, file_size_bytes, type, status, category, user_id, creation_date"
         ), {"game_id": game_id, "path": path, "file_size_bytes": file_size_bytes,
             "user_id": user_id, "creation_date": creation_date}).mappings().one()
         return dict(row)
@@ -46,7 +46,7 @@ class SqlAlchemyGameImageRepository:
     def list_accepted_images(self, connection: Connection, game_id: int) -> list[dict[str, Any]]:
         """Liste les images acceptees d'un jeu, avec la principale en premier."""
         rows = connection.execute(text(
-            f'SELECT id, game_id, path, file_size_bytes, type, status, user_id, creation_date '
+            f'SELECT id, game_id, path, file_size_bytes, type, status, category, user_id, creation_date '
             f'FROM "{self.schema_name}".t_game_image WHERE game_id = :game_id AND status = \'ACCEPTED\' '
             "ORDER BY CASE WHEN type = 'MAIN' THEN 0 ELSE 1 END, creation_date, id"
         ), {"game_id": game_id}).mappings().all()
@@ -67,12 +67,59 @@ class SqlAlchemyGameImageRepository:
         )).scalar_one()
         return int(count)
 
+    def get_storage_usage(self, connection: Connection, user_id: int) -> dict[str, int]:
+        """Retourne les quotas communs aux images de plateformes et de jeux.
+
+        Args:
+            connection (Connection): Connexion SQL active.
+            user_id (int): Identifiant de l'utilisateur proposant les images.
+
+        Returns:
+            dict[str, int]: Compteurs des images en attente et stockees.
+        """
+        row = connection.execute(text(
+            "SELECT COALESCE(SUM(pending_image_count), 0) AS pending_image_count, "
+            "COALESCE(SUM(pending_image_bytes), 0) AS pending_image_bytes, "
+            "COALESCE(SUM(total_image_bytes), 0) AS total_image_bytes FROM ("
+            "SELECT COUNT(*) FILTER (WHERE user_id = :user_id AND status = 'WAITING_VALIDATION') "
+            "AS pending_image_count, COALESCE(SUM(file_size_bytes) FILTER "
+            "(WHERE user_id = :user_id AND status = 'WAITING_VALIDATION'), 0) AS pending_image_bytes, "
+            "COALESCE(SUM(file_size_bytes), 0) AS total_image_bytes "
+            f'FROM "{self.schema_name}".t_platform_image UNION ALL SELECT '
+            "COUNT(*) FILTER (WHERE user_id = :user_id AND status = 'WAITING_VALIDATION'), "
+            "COALESCE(SUM(file_size_bytes) FILTER (WHERE user_id = :user_id AND status = 'WAITING_VALIDATION'), 0), "
+            "COALESCE(SUM(file_size_bytes), 0) "
+            f'FROM "{self.schema_name}".t_game_image) AS image_usage'
+        ), {"user_id": user_id}).mappings().one()
+        return {key: int(row[key] or 0) for key in (
+            "pending_image_count", "pending_image_bytes", "total_image_bytes"
+        )}
+
+    def get_global_storage_summary(self, connection: Connection) -> dict[str, int]:
+        """Retourne le nombre et la taille totale des images de jeux.
+
+        Args:
+            connection (Connection): Connexion SQL active.
+
+        Returns:
+            dict[str, int]: Nombre d'images et taille totale en octets.
+        """
+        row = connection.execute(text(
+            f'SELECT COUNT(*) AS total_images, '
+            f'COALESCE(SUM(file_size_bytes), 0) AS total_size_bytes '
+            f'FROM "{self.schema_name}".t_game_image'
+        )).mappings().one()
+        return {
+            "total_images": int(row["total_images"] or 0),
+            "total_size_bytes": int(row["total_size_bytes"] or 0),
+        }
+
     def find_image(self, connection: Connection, game_id: int, image_id: int,
                    accepted_only: bool = False) -> dict[str, Any] | None:
         """Retourne une image rattachee au jeu."""
         accepted_clause = " AND status = 'ACCEPTED'" if accepted_only else ""
         row = connection.execute(text(
-            f'SELECT id, game_id, path, file_size_bytes, type, status, user_id, creation_date '
+            f'SELECT id, game_id, path, file_size_bytes, type, status, category, user_id, creation_date '
             f'FROM "{self.schema_name}".t_game_image WHERE game_id = :game_id AND id = :image_id{accepted_clause}'
         ), {"game_id": game_id, "image_id": image_id}).mappings().first()
         return None if row is None else dict(row)
@@ -86,7 +133,7 @@ class SqlAlchemyGameImageRepository:
             parameters["status"] = status
         rows = connection.execute(text(
             f'SELECT image.id, image.game_id, game.name AS game_name, image.path, image.file_size_bytes, '
-            f'image.type, image.status, image.user_id, app_user.email AS user_email, image.creation_date '
+            f'image.type, image.status, image.category, image.user_id, app_user.email AS user_email, image.creation_date '
             f'FROM "{self.schema_name}".t_game_image image '
             f'JOIN "{self.schema_name}".t_game game ON game.id = image.game_id '
             f'JOIN "{self.schema_name}".t_user app_user ON app_user.id = image.user_id {where} '
@@ -94,13 +141,14 @@ class SqlAlchemyGameImageRepository:
         ), parameters).mappings().all()
         return [dict(row) for row in rows]
 
-    def update_status(self, connection: Connection, game_id: int, image_id: int, status: str) -> dict[str, Any] | None:
-        """Met a jour le statut d'une image."""
+    def update_status(self, connection: Connection, game_id: int, image_id: int, status: str,
+                      category: str | None = None) -> dict[str, Any] | None:
+        """Met a jour le statut et la categorie d'une image."""
         row = connection.execute(text(
-            f'UPDATE "{self.schema_name}".t_game_image SET status = :status '
+            f'UPDATE "{self.schema_name}".t_game_image SET status = :status, category = :category '
             'WHERE game_id = :game_id AND id = :image_id '
-            'RETURNING id, game_id, path, file_size_bytes, type, status, user_id, creation_date'
-        ), {"status": status, "game_id": game_id, "image_id": image_id}).mappings().first()
+            'RETURNING id, game_id, path, file_size_bytes, type, status, category, user_id, creation_date'
+        ), {"status": status, "category": category, "game_id": game_id, "image_id": image_id}).mappings().first()
         return None if row is None else dict(row)
 
     def set_type(self, connection: Connection, game_id: int, image_id: int, image_type: str) -> dict[str, Any] | None:
@@ -113,7 +161,7 @@ class SqlAlchemyGameImageRepository:
         row = connection.execute(text(
             f'UPDATE "{self.schema_name}".t_game_image SET type = :image_type '
             'WHERE game_id = :game_id AND id = :image_id '
-            'RETURNING id, game_id, path, file_size_bytes, type, status, user_id, creation_date'
+            'RETURNING id, game_id, path, file_size_bytes, type, status, category, user_id, creation_date'
         ), {"image_type": image_type, "game_id": game_id, "image_id": image_id}).mappings().first()
         return None if row is None else dict(row)
 
@@ -147,6 +195,6 @@ class SqlAlchemyGameImageRepository:
         promoted = connection.execute(text(
             f'UPDATE "{self.schema_name}".t_game_image SET type = \'MAIN\' '
             'WHERE game_id = :game_id AND id = :image_id '
-            'RETURNING id, game_id, path, file_size_bytes, type, status, user_id, creation_date'
+            'RETURNING id, game_id, path, file_size_bytes, type, status, category, user_id, creation_date'
         ), {"game_id": game_id, "image_id": row["id"]}).mappings().one()
         return dict(promoted)

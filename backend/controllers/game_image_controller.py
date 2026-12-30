@@ -10,7 +10,12 @@ from functools import wraps
 from flask import Flask, jsonify, request, send_file
 
 from services import AuthGuard, UserProfile
-from services.library.game_image_service import GameImageError, GameImagePermissionError, GameImageService
+from services.library.game_image_service import (
+    GameImageCategoryError,
+    GameImageError,
+    GameImagePermissionError,
+    GameImageService,
+)
 
 
 class GameImageController:
@@ -40,10 +45,13 @@ class GameImageController:
         return set(self.PUBLIC_ENDPOINTS)
 
     def upload_image(self, game_id: int):
-        """Reçoit une proposition multipart."""
+        """Reçoit une ou plusieurs propositions multipart."""
         try:
             payload = self.auth_guard.get_current_token_payload()
-            return jsonify({"image": self.service_factory().upload_image(game_id, request.files.get("image"), payload.get("sub"))}), 201
+            result = self.service_factory().upload_images(
+                game_id, request.files.getlist("image"), payload.get("sub")
+            )
+            return jsonify({**result, "image": result["images"][0]}), 201
         except GameImageError as exc:
             return jsonify({"error": str(exc)}), 422
 
@@ -70,7 +78,12 @@ class GameImageController:
     def update_status(self, game_id: int, image_id: int, status: str):
         """Modifie le statut d'une image."""
         try:
-            return jsonify(self.service_factory().update_status(game_id, image_id, status))
+            payload = request.get_json(silent=True) or {}
+            return jsonify(self.service_factory().update_status(
+                game_id, image_id, status, payload.get("category")
+            ))
+        except GameImageCategoryError as exc:
+            return jsonify({"error": str(exc)}), 422
         except GameImageError as exc:
             return jsonify({"error": str(exc)}), 404
 
