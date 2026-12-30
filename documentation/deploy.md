@@ -59,7 +59,7 @@ least:
   subdirectories of `APPLICATION_WORKDIR` do not fit.
 - non-secret SMTP variables.
 
-`PLATFORM_IMAGE_MAX_UPLOAD_BYTES` controls the maximum size of each platform
+`IMAGE_MAX_UPLOAD_BYTES` controls the maximum size of each platform
 and game image upload. The recommended deployment value is `10485760` bytes
 (10 MiB), which is also the backend default when the variable is absent. The
 backend rejects the upload before persisting it when this limit is exceeded.
@@ -68,11 +68,14 @@ Platform and game images are reencoded by the backend before persistence to
 remove private EXIF, GPS, capture-date, camera, IPTC, XMP and comment metadata.
 The visible orientation is preserved; undecodable image files are rejected.
 
-`PLATFORM_IMAGE_MAX_PENDING_IMAGES_PER_USER` limits the number of platform and
+`IMAGE_MAX_PENDING_IMAGES_PER_USER` limits the number of platform and
 game images awaiting administrator validation for one user. Its default is
 `100` when the variable is absent. The quota is shared by both image types;
 when it is reached, the user can submit new images after the administrator has
 validated pending submissions.
+
+`IMAGE_MAX_DISPLAY_DIMENSION` limits the largest retained image dimension in
+pixels during import. Its default is `1024` when the variable is absent.
 
 With Docker `userns-remap`, host UID/GID values must be computed from the
 subordinate range start in `/etc/subuid` or `/etc/subgid` plus the container

@@ -12,12 +12,16 @@
  *
  * Description : page publique generique des listes Bibliotheque.
  */
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import GameDisplayModeToggle from "./GameDisplayModeToggle";
 import GameVisualGrid from "./GameVisualGrid";
+import ListPagination from "./ListPagination";
 import PageLayout from "./PageLayout";
 import ProgressBar from "./ProgressBar";
 import TableComponent from "./TableComponent";
+
+const VISUAL_GAME_PAGE_SIZE = 100;
+const TABLE_GAME_PAGE_SIZE = 500;
 
 /**
  * Affiche une liste paginee d'entites publiques Bibliotheque.
@@ -52,6 +56,19 @@ function LibraryEntityListView({
   isGameList = false,
 }) {
   const [gameDisplayMode, setGameDisplayMode] = useState("visual");
+  useEffect(() => {
+    if (!isGameList || !listState.pagination?.onSizeChange) {
+      return;
+    }
+
+    const targetPageSize = gameDisplayMode === "visual"
+      ? VISUAL_GAME_PAGE_SIZE
+      : TABLE_GAME_PAGE_SIZE;
+    if (listState.pagination.size !== targetPageSize) {
+      listState.pagination.onSizeChange(targetPageSize);
+    }
+  }, [gameDisplayMode, isGameList, listState.pagination]);
+
   const renderValidationRowSelection = (row) => {
     const workflow = listState.validationWorkflow;
     const isWaitingValidation = String(row.status || "").toUpperCase() === "WAITING_VALIDATION";
@@ -248,12 +265,19 @@ function LibraryEntityListView({
         ) : null}
 
         {listState.rows.length > 0 && isGameList && gameDisplayMode === "visual" ? (
-          <GameVisualGrid
-            games={listState.rows}
-            source="library"
-            onOpenGameDetail={onRowClick}
-            renderCardActions={resolvedRenderRowActions}
-          />
+          <>
+            <GameVisualGrid
+              games={listState.rows}
+              source="library"
+              onOpenGameDetail={onRowClick}
+              renderCardActions={resolvedRenderRowActions}
+            />
+            <ListPagination
+              pagination={listState.pagination}
+              rowCount={listState.rows.length}
+              ariaLabel="Pagination de la galerie"
+            />
+          </>
         ) : null}
 
         {listState.rows.length > 0 && (!isGameList || gameDisplayMode !== "visual") ? (

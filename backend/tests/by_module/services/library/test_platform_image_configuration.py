@@ -57,11 +57,11 @@ class PlatformImageConfigurationTest(unittest.TestCase):
             os.environ,
             {
                 "BACKEND_IMG_DIR": "/custom/images",
-                "PLATFORM_IMAGE_MAX_UPLOAD_BYTES": "2048",
-                "PLATFORM_IMAGE_MAX_DISPLAY_DIMENSION": "1600",
-                "PLATFORM_IMAGE_MAX_PENDING_IMAGES_PER_USER": "3",
-                "PLATFORM_IMAGE_MAX_PENDING_BYTES_PER_USER": "4096",
-                "PLATFORM_IMAGE_MAX_TOTAL_BYTES": "8192",
+                "IMAGE_MAX_UPLOAD_BYTES": "2048",
+                "IMAGE_MAX_DISPLAY_DIMENSION": "1600",
+                "IMAGE_MAX_PENDING_IMAGES_PER_USER": "3",
+                "IMAGE_MAX_PENDING_BYTES_PER_USER": "4096",
+                "IMAGE_MAX_TOTAL_BYTES": "8192",
             },
             clear=True,
         ):
@@ -100,11 +100,11 @@ class PlatformImageConfigurationTest(unittest.TestCase):
             None: Les assertions valident l'erreur de configuration.
         """
 
-        with patch.dict(os.environ, {"PLATFORM_IMAGE_MAX_UPLOAD_BYTES": "0"}, clear=True):
+        with patch.dict(os.environ, {"IMAGE_MAX_UPLOAD_BYTES": "0"}, clear=True):
             with self.assertRaises(ValueError) as context:
                 PlatformImageConfiguration.from_environment()
 
-        self.assertIn("PLATFORM_IMAGE_MAX_UPLOAD_BYTES", str(context.exception))
+        self.assertIn("IMAGE_MAX_UPLOAD_BYTES", str(context.exception))
 
     def test_from_environment_rejects_invalid_storage_limits(self):
         """Verifie le refus des limites de stockage invalides.
@@ -116,23 +116,23 @@ class PlatformImageConfigurationTest(unittest.TestCase):
             None: Les assertions valident l'erreur de configuration.
         """
 
-        with patch.dict(os.environ, {"PLATFORM_IMAGE_MAX_TOTAL_BYTES": "0"}, clear=True):
+        with patch.dict(os.environ, {"IMAGE_MAX_TOTAL_BYTES": "0"}, clear=True):
             with self.assertRaises(ValueError) as context:
                 PlatformImageConfiguration.from_environment()
 
-        self.assertIn("PLATFORM_IMAGE_MAX_TOTAL_BYTES", str(context.exception))
+        self.assertIn("IMAGE_MAX_TOTAL_BYTES", str(context.exception))
 
     def test_from_environment_rejects_invalid_display_dimension(self):
         """Verifie le refus d'une resolution maximale invalide."""
         with patch.dict(
             os.environ,
-            {"PLATFORM_IMAGE_MAX_DISPLAY_DIMENSION": "0"},
+            {"IMAGE_MAX_DISPLAY_DIMENSION": "0"},
             clear=True,
         ):
             with self.assertRaises(ValueError) as context:
                 PlatformImageConfiguration.from_environment()
 
-        self.assertIn("PLATFORM_IMAGE_MAX_DISPLAY_DIMENSION", str(context.exception))
+        self.assertIn("IMAGE_MAX_DISPLAY_DIMENSION", str(context.exception))
 
     def test_ensure_image_directory_creates_target_directory(self):
         """Verifie la creation du repertoire cible par le runtime backend.

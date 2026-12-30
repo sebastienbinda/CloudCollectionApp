@@ -20,6 +20,7 @@ import {
   isSelectFilterColumn,
 } from "../collectionUtils";
 import TableColumnFormatService from "../services/TableColumnFormatService.jsx";
+import ListPagination from "./ListPagination";
 import SortIcon from "./SortIcon";
 
 /**
@@ -307,60 +308,12 @@ class TableComponent extends Component {
    * @returns {import("react").JSX.Element|null} Controles de pagination ou absence.
    */
   renderPagination() {
-    const { pagination } = this.props;
-    if (!pagination) {
-      return null;
-    }
-
-    const page = Number.isFinite(pagination.page) ? pagination.page : 0;
-    const size = Number.isFinite(pagination.size) ? pagination.size : this.getRows().length;
-    const totalPages = Math.max(1, pagination.totalPages || 1);
-    const totalElements = pagination.totalElements;
-    const sizeOptions = pagination.sizeOptions || [];
-    const canGoPrevious = page > 0 && !pagination.isLoading;
-    const canGoNext = page + 1 < totalPages && !pagination.isLoading;
-
     return (
-      <div className="tablePagination" aria-label="Pagination du tableau">
-        <div className="tablePaginationSummary">
-          <span>
-            Page {page + 1} / {totalPages}
-          </span>
-          {Number.isFinite(totalElements) ? <span>{totalElements} elements</span> : null}
-        </div>
-        <div className="tablePaginationControls">
-          {sizeOptions.length > 0 && pagination.onSizeChange ? (
-            <label>
-              <span>Taille</span>
-              <select
-                value={size}
-                disabled={pagination.isLoading}
-                onChange={(event) => pagination.onSizeChange(Number(event.target.value))}
-              >
-                {sizeOptions.map((option) => (
-                  <option key={option} value={option}>
-                    {option}
-                  </option>
-                ))}
-              </select>
-            </label>
-          ) : null}
-          <button
-            type="button"
-            disabled={!canGoPrevious}
-            onClick={() => pagination.onPageChange?.(page - 1)}
-          >
-            Precedent
-          </button>
-          <button
-            type="button"
-            disabled={!canGoNext}
-            onClick={() => pagination.onPageChange?.(page + 1)}
-          >
-            Suivant
-          </button>
-        </div>
-      </div>
+      <ListPagination
+        pagination={this.props.pagination}
+        rowCount={this.getRows().length}
+        ariaLabel="Pagination du tableau"
+      />
     );
   }
 

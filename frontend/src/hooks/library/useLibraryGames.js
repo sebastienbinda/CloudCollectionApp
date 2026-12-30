@@ -24,6 +24,7 @@ import {
 } from "./libraryGameColumns.js";
 
 const GAME_CONFIGURATION = {
+  defaultSize: 100,
   rowsKey: "games",
   columnLabels: {
     name: "Nom",
