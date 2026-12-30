@@ -19,7 +19,7 @@ register_heif_opener()
 class ImageMetadataSanitizer:
     """Reencode les images sans conserver leurs metadonnees privees."""
 
-    DEFAULT_MAX_DISPLAY_DIMENSION = 2048
+    DEFAULT_MAX_DISPLAY_DIMENSION = 1024
 
     @classmethod
     def sanitize(

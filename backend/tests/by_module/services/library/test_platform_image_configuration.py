@@ -38,7 +38,7 @@ class PlatformImageConfigurationTest(unittest.TestCase):
 
         self.assertEqual("/images", configuration.image_directory_path)
         self.assertEqual(10485760, configuration.max_upload_bytes)
-        self.assertEqual(2048, configuration.max_display_dimension)
+        self.assertEqual(1024, configuration.max_display_dimension)
         self.assertEqual(100, configuration.max_pending_images_per_user)
         self.assertEqual(52428800, configuration.max_pending_bytes_per_user)
         self.assertEqual(1073741824, configuration.max_total_bytes)
