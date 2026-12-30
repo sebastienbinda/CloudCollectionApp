@@ -65,6 +65,9 @@ class ImageMetadataSanitizer:
         ).suffix.lower() in {".heic", ".heif"}:
             sanitized = ImageOps.exif_transpose(image).convert("RGB")
             return cls._save(sanitized, "JPEG", quality=95, optimize=True)
+        if image_format not in {"", "JPEG", "PNG", "WEBP", "GIF"}:
+            sanitized = ImageOps.exif_transpose(image).convert("RGB")
+            return cls._save(sanitized, "JPEG", quality=95, optimize=True)
         raise ValueError("Format d'image non pris en charge.")
 
     @classmethod
