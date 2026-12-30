@@ -12,6 +12,7 @@
  *
  * Description : encart d'information sur la protection des metadonnees d'images.
  */
+import { SUPPORTED_IMAGE_FORMATS_TEXT } from "../services/imageUploadFormat";
 
 /**
  * Informe l'utilisateur du nettoyage applique aux images avant leur stockage.
@@ -30,6 +31,7 @@ function ImagePrivacyNotice({ isOpen, onConfirm, onCancel }) {
           localisation GPS, date et heure de prise de vue, modèle de l'appareil, données EXIF/IPTC/XMP
           et commentaires intégrés.
         </p>
+        <p>Formats pris en charge : {SUPPORTED_IMAGE_FORMATS_TEXT}.</p>
         <p>Seul le visuel est conservé et l'image reste soumise à validation administrateur.</p>
         <div className="imagePrivacyDialogActions">
           <button type="button" className="secondaryButton" onClick={onCancel}>Annuler</button>

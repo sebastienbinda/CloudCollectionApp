@@ -10,6 +10,10 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { buildGameDetailOwnershipIndicator } from "../src/gameDetailOwnershipIndicator.js";
 import VideoGamesApi from "../src/services/VideoGamesApi.js";
+import {
+  getImageUploadErrorMessage,
+  SUPPORTED_IMAGE_FORMATS_TEXT,
+} from "../src/services/imageUploadFormat.js";
 
 test("affiche l'indicateur wishlist quand le jeu associe est dans la liste de souhaits", () => {
   const indicator = buildGameDetailOwnershipIndicator(true, true);
@@ -113,6 +117,14 @@ test("affiche l'information de confidentialite avant la selection d'image", () =
   assert.equal(privacySource.includes("localisation GPS"), true);
   assert.equal(privacySource.includes("EXIF/IPTC/XMP"), true);
   assert.equal(privacySource.includes("validation administrateur"), true);
+  assert.equal(privacySource.includes("SUPPORTED_IMAGE_FORMATS_TEXT"), true);
+});
+
+test("explique les formats pris en charge dans les erreurs d'upload", () => {
+  assert.match(
+    getImageUploadErrorMessage(new Error("Format d'image non pris en charge."), "Erreur"),
+    new RegExp(SUPPORTED_IMAGE_FORMATS_TEXT)
+  );
 });
 
 test("affiche toutes les images dans un carrousel horizontal de taille uniforme", () => {

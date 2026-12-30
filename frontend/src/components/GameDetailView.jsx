@@ -19,6 +19,7 @@ import { buildGameMarketplaceSearchLinks } from "../gameMarketplaceSearchLinks";
 import TableColumnFormatService from "../services/TableColumnFormatService.jsx";
 import LibraryApi from "../services/LibraryApi";
 import ImagePrivacyNotice from "./ImagePrivacyNotice";
+import { getImageUploadErrorMessage } from "../services/imageUploadFormat";
 import PageLayout from "./PageLayout";
 import ProgressBar from "./ProgressBar";
 
@@ -103,7 +104,9 @@ function GameDetailView({
       await LibraryApi.uploadGameImages(game.id, files);
       setImageUploadMessage(`${files.length} image${files.length > 1 ? "s" : ""} envoyee${files.length > 1 ? "s" : ""} pour validation administrateur.`);
     } catch (error) {
-      setImageUploadError(error.message || "Impossible d'envoyer l'image du jeu.");
+      setImageUploadError(
+        getImageUploadErrorMessage(error, "Impossible d'envoyer l'image du jeu.")
+      );
     } finally {
       setIsUploadingImage(false);
     }
@@ -275,7 +278,7 @@ function GameDetailView({
                 </svg>
                 <span>{isUploadingImage ? "Envoi en cours..." : "Proposer des images"}</span>
               </button>
-              <input ref={imageInputRef} className="gameImageFileInput" id="game-image-upload" type="file" multiple accept="image/jpeg,image/png,image/webp,image/gif" onChange={uploadGameImage} disabled={isUploadingImage} />
+              <input ref={imageInputRef} className="gameImageFileInput" id="game-image-upload" type="file" multiple accept="image/jpeg,image/png,image/webp,image/gif,image/heic,image/heif,.heic,.heif" onChange={uploadGameImage} disabled={isUploadingImage} />
               {imageUploadMessage ? <p className="success">{imageUploadMessage}</p> : null}
               {imageUploadError ? <p className="error">{imageUploadError}</p> : null}
             </section>

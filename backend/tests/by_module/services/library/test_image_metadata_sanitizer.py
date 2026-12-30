@@ -9,9 +9,13 @@ from io import BytesIO
 import unittest
 
 from PIL import Image
+from pillow_heif import register_heif_opener
 from werkzeug.datastructures import FileStorage
 
 from services.library.image_metadata_sanitizer import ImageMetadataSanitizer
+
+
+register_heif_opener()
 
 
 class ImageMetadataSanitizerTest(unittest.TestCase):
@@ -54,6 +58,26 @@ class ImageMetadataSanitizerTest(unittest.TestCase):
                 FileStorage(stream=BytesIO(source.getvalue()), filename="photo.png", content_type="image/png"),
                 10,
             )
+
+    def test_sanitize_converts_heic_to_jpeg_without_private_metadata(self):
+        """Le nettoyage convertit un HEIC en JPEG et supprime ses metadonnees."""
+        source = BytesIO()
+        image = Image.new("RGB", (3, 2), (25, 50, 75))
+        image.save(source, format="HEIF")
+
+        result = ImageMetadataSanitizer.sanitize(
+            FileStorage(
+                stream=BytesIO(source.getvalue()),
+                filename="IMG_2369.HEIC",
+                content_type="image/heic",
+            ),
+            1024 * 1024,
+        )
+
+        with Image.open(BytesIO(result)) as sanitized:
+            self.assertEqual("JPEG", sanitized.format)
+            self.assertEqual((3, 2), sanitized.size)
+            self.assertEqual({}, dict(sanitized.getexif()))
 
 
 if __name__ == "__main__":

@@ -76,12 +76,16 @@ class PlatformImageFile:
 class PlatformImageService:
     """Orchestre l'upload et la lecture publique des images de plateformes."""
 
-    ALLOWED_EXTENSIONS = {"jpg", "jpeg", "png", "webp", "gif"}
+    ALLOWED_EXTENSIONS = {"jpg", "jpeg", "png", "webp", "gif", "heic", "heif"}
     ALLOWED_MIME_TYPES = {
         "image/jpeg",
         "image/png",
         "image/webp",
         "image/gif",
+        "image/heic",
+        "image/heif",
+        "image/heic-sequence",
+        "image/heif-sequence",
     }
     MODERATION_STATUSES = {"WAITING_VALIDATION", "ACCEPTED"}
     MODERATION_TYPES = {"MAIN", "OTHER"}
@@ -383,9 +387,26 @@ class PlatformImageService:
         extension = original_filename.rsplit(".", 1)[-1].lower() if "." in original_filename else ""
         if extension not in self.ALLOWED_EXTENSIONS:
             raise PlatformImageValidationError("Extension d'image invalide.")
-        if uploaded_file.mimetype not in self.ALLOWED_MIME_TYPES:
+        if not self._is_allowed_mime_type(extension, uploaded_file.mimetype):
             raise PlatformImageValidationError("MIME d'image invalide.")
+        if extension in {"heic", "heif"}:
+            return f"{Path(original_filename).stem}.jpg"
         return original_filename
+
+    @classmethod
+    def _is_allowed_mime_type(cls, extension: str, mimetype: str) -> bool:
+        """Accepte les MIME HEIC generiques emis par certains navigateurs.
+
+        Args:
+            extension (str): Extension normalisee du fichier.
+            mimetype (str): MIME fourni par le navigateur.
+
+        Returns:
+            bool: ``True`` si le MIME est compatible avec l'extension.
+        """
+        if extension in {"heic", "heif"} and mimetype in {"", "application/octet-stream"}:
+            return True
+        return mimetype in cls.ALLOWED_MIME_TYPES
 
     def _copy_file(
         self,
