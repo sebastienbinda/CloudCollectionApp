@@ -337,6 +337,13 @@ class VideoGamesApi {
         "Version digitale": game.is_digital,
         Region: game.region || "",
         Description: game.description || "",
+        images: Array.isArray(game.images)
+          ? game.images.map((image) => ({
+            id: image.id,
+            type: image.type || "OTHER",
+            category: image.category || "OTHER",
+          }))
+          : [],
       };
       if (Object.prototype.hasOwnProperty.call(game, "purchase_price")) {
         normalizedGame["Prix d'achat"] = game.purchase_price;

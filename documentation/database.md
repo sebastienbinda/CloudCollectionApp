@@ -122,10 +122,12 @@ one image to `MAIN` updates previous `MAIN` rows for the same platform to
 | `file_size_bytes` | `BIGINT` | No | Stored file size in bytes. |
 | `type` | `VARCHAR(20)` | No | `MAIN` or `OTHER`. |
 | `status` | `VARCHAR(30)` | No | `WAITING_VALIDATION` or `ACCEPTED`. |
+| `category` | `VARCHAR(32)` | Yes | Accepted image category: `BOX_COVER`, `CARTRIDGE_DISC`, `IN_GAME` or `OTHER`. |
 | `user_id` | `BIGINT` | No | Foreign key to the proposing user. |
 | `creation_date` | `TIMESTAMP` | No | Upload date. |
 
-Indexes are defined on `game_id`, `status` and `user_id`, with a unique
+Pending images may have a null category. Accepted images must have one of the
+four allowed categories. Indexes are defined on `game_id`, `status` and `user_id`, with a unique
 partial index on `game_id` where `type = 'MAIN'`. New rows start with
 `type = OTHER` and `status = WAITING_VALIDATION`; public reads expose only
 accepted rows. Refusal deletes the row and its stored file, while selecting a

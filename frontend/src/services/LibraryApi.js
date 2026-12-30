@@ -59,7 +59,7 @@ class LibraryApi {
    *
    * @param {string|number} platformId - Identifiant de la plateforme cible.
    * @param {File} imageFile - Fichier image selectionne.
-   * @returns {Promise<Object>} Objet contenant l'image creee.
+   * @returns {Promise<Object>} Objet contenant les images creees.
    */
   static async uploadPlatformImage(platformId, imageFile) {
     const formData = new FormData();
@@ -93,8 +93,20 @@ class LibraryApi {
    * @throws {Error} Si le backend refuse le fichier.
    */
   static async uploadGameImage(gameId, imageFile) {
+    return this.uploadGameImages(gameId, [imageFile]);
+  }
+
+  /**
+   * Depose plusieurs images proposees pour un jeu global.
+   *
+   * @param {string|number} gameId - Identifiant du jeu cible.
+   * @param {File[]} imageFiles - Fichiers image selectionnes.
+   * @returns {Promise<Object>} Objet contenant les images creees.
+   * @throws {Error} Si le backend refuse les fichiers.
+   */
+  static async uploadGameImages(gameId, imageFiles) {
     const formData = new FormData();
-    formData.append("image", imageFile);
+    imageFiles.forEach((imageFile) => formData.append("image", imageFile));
     const requestOptions = { method: "POST", headers: AuthApi.getAuthorizationHeaders(), body: formData };
     const fallbackMessage = "Impossible d'envoyer l'image du jeu.";
     const response = await BackendAvailabilityGuard.fetch(

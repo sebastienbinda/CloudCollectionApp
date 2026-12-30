@@ -153,8 +153,11 @@ class SqlAlchemyPlatformImageRepository:
 
         row = connection.execute(
             text(
-                "SELECT "
-                "COUNT(*) FILTER ("
+                "SELECT COALESCE(SUM(pending_image_count), 0) AS pending_image_count, "
+                "COALESCE(SUM(pending_image_bytes), 0) AS pending_image_bytes, "
+                "COALESCE(SUM(total_image_bytes), 0) AS total_image_bytes "
+                "FROM ("
+                "SELECT COUNT(*) FILTER ("
                 "WHERE user_id = :user_id AND status = 'WAITING_VALIDATION'"
                 ") AS pending_image_count, "
                 "COALESCE(SUM(file_size_bytes) FILTER ("
@@ -162,6 +165,13 @@ class SqlAlchemyPlatformImageRepository:
                 "), 0) AS pending_image_bytes, "
                 "COALESCE(SUM(file_size_bytes), 0) AS total_image_bytes "
                 f'FROM "{self.schema_name}".t_platform_image '
+                "UNION ALL SELECT COUNT(*) FILTER ("
+                "WHERE user_id = :user_id AND status = 'WAITING_VALIDATION'"
+                "), COALESCE(SUM(file_size_bytes) FILTER ("
+                "WHERE user_id = :user_id AND status = 'WAITING_VALIDATION'"
+                "), 0), COALESCE(SUM(file_size_bytes), 0) "
+                f'FROM "{self.schema_name}".t_game_image'
+                ") AS image_usage"
             ),
             {"user_id": user_id},
         ).mappings().one()

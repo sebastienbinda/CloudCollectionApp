@@ -222,8 +222,8 @@ class DatabaseSchemaServiceTest(unittest.TestCase):
 
         revisions_by_id = {revision.revision: revision for revision in revisions}
 
-        self.assertEqual(["20261230_0021"], script_directory.get_heads())
-        self.assertEqual(18, len(revisions))
+        self.assertEqual(["20261230_0022"], script_directory.get_heads())
+        self.assertEqual(19, len(revisions))
         self.assertEqual("20260803_0020", revisions_by_id["20261230_0021"].down_revision)
         self.assertEqual("20260729_0019", revisions_by_id["20260803_0020"].down_revision)
         self.assertEqual("20260708_0018", revisions_by_id["20260729_0019"].down_revision)
@@ -648,6 +648,20 @@ class DatabaseSchemaServiceTest(unittest.TestCase):
         self.assertEqual("1.1", insert_parameters["version"])
         self.assertEqual(existing_creation_date, insert_parameters["date_creation"])
         self.assertIsNotNone(insert_parameters["update_date"])
+
+    def test_game_image_category_migration_declares_allowed_categories(self):
+        """Verifie la migration de categorie des images de jeux."""
+        migration_path = (
+            BACKEND_DIR / "migrations" / "versions" / "20261230_0022_add_game_image_categories.py"
+        )
+        migration_source = migration_path.read_text(encoding="utf-8")
+
+        self.assertIn("category", migration_source)
+        self.assertIn("BOX_COVER", migration_source)
+        self.assertIn("CARTRIDGE_DISC", migration_source)
+        self.assertIn("IN_GAME", migration_source)
+        self.assertIn("ck_t_game_image_accepted_category", migration_source)
+        self.assertIn("SET category = 'OTHER'", migration_source)
 
 
 if __name__ == "__main__":

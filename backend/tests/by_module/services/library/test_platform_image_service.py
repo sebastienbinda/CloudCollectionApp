@@ -16,6 +16,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from PIL import Image
 from werkzeug.datastructures import FileStorage
 
 from services.database import DatabaseConfiguration
@@ -322,7 +323,7 @@ class PlatformImageServiceTest(unittest.TestCase):
         self.notifier = FakeNotifier()
         self.service = PlatformImageService(
             DatabaseConfiguration(None, "collection", "0.1"),
-            PlatformImageConfiguration(self.temp_directory.name, 10),
+            PlatformImageConfiguration(self.temp_directory.name, 1024),
             image_repository=self.image_repository,
             user_repository=self.user_repository,
             notifier=self.notifier,
@@ -353,7 +354,10 @@ class PlatformImageServiceTest(unittest.TestCase):
             FileStorage: Fichier multipart factice.
         """
 
-        return FileStorage(stream=BytesIO(content), filename=filename, content_type=mimetype)
+        output = BytesIO()
+        image = Image.new("RGB", (2, 2), (len(content) % 255, 80, 120))
+        image.save(output, format="PNG")
+        return FileStorage(stream=BytesIO(output.getvalue()), filename=filename, content_type=mimetype)
 
     def test_upload_copies_file_and_inserts_waiting_image_with_token_user(self):
         """Verifie la copie disque et l'insertion SQL.
@@ -371,7 +375,7 @@ class PlatformImageServiceTest(unittest.TestCase):
         self.assertEqual(4, image["id"])
         self.assertEqual("WAITING_VALIDATION", image["status"])
         self.assertEqual(7, created_image["user_id"])
-        self.assertEqual(5, created_image["file_size_bytes"])
+        self.assertGreater(created_image["file_size_bytes"], 0)
         self.assertEqual("user@example.com", self.user_repository.last_email)
         self.assertTrue(Path(created_image["path"]).is_file())
         self.assertEqual([("Nintendo Switch", 4, "user@example.com")], self.notifier.calls)
@@ -434,6 +438,7 @@ class PlatformImageServiceTest(unittest.TestCase):
             None: Les assertions valident l'erreur.
         """
 
+        self.service.image_configuration = PlatformImageConfiguration(self.temp_directory.name, 10)
         with self.assertRaises(PlatformImageValidationError):
             self.service.upload_image(1, self.image_file(b"01234567890"), "user@example.com")
 

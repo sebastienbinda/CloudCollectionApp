@@ -319,6 +319,26 @@ class FakeUserCollectionQueryRepository:
         }
 
 
+class FakeGameImageRepository:
+    """Repository factice des images globales de jeux."""
+
+    def list_accepted_images(self, connection, game_id):
+        """Retourne les images acceptees du jeu de test.
+
+        Args:
+            connection (object): Connexion recue.
+            game_id (int): Identifiant du jeu recherche.
+
+        Returns:
+            list[dict]: Images acceptees factices.
+        """
+
+        return [
+            {"id": 21, "type": "MAIN", "category": "BOX_COVER"},
+            {"id": 22, "type": "OTHER", "category": "IN_GAME"},
+        ]
+
+
 class EmptyUserCollectionQueryRepository(FakeUserCollectionQueryRepository):
     """Repository factice pour un utilisateur sans collection."""
 
@@ -614,6 +634,33 @@ class UserCollectionQueryServiceTest(unittest.TestCase):
         self.assertEqual("1995-08-14", game["platform_end_date"])
         self.assertEqual("NES", game["platform_common_alias"])
         self.assertTrue(game["wishlist"])
+
+    def test_get_game_includes_accepted_images_in_collection_detail_payload(self):
+        """Verifie que les images acceptees ne sont pas perdues a la serialisation.
+
+        Args:
+            Aucun.
+
+        Returns:
+            None: Les assertions valident les images du payload.
+        """
+
+        service = UserCollectionQueryService(
+            DatabaseConfiguration(None, "collection", "0.1"),
+            repository=self.repository,
+            engine=self.engine,
+            game_image_repository=FakeGameImageRepository(),
+        )
+
+        game = service.get_game(7, 11)
+
+        self.assertEqual(
+            [
+                {"id": 21, "type": "MAIN", "category": "BOX_COVER"},
+                {"id": 22, "type": "OTHER", "category": "IN_GAME"},
+            ],
+            game["images"],
+        )
 
     def test_get_game_passes_region_filter_to_repository(self):
         """Verifie le filtrage d'un exemplaire de collection par region.

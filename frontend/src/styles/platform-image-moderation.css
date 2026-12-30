@@ -84,6 +84,70 @@
   text-transform: uppercase;
 }
 
+.imageModerationBulkActions {
+  align-items: center;
+  background: #eff6ff;
+  border: 1px solid #bfdbfe;
+  border-radius: 0.75rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+  padding: 0.75rem;
+}
+
+.imageModerationSelectionToggle,
+.imageModerationCheckboxLabel {
+  align-items: center;
+  display: inline-flex;
+  gap: 0.45rem;
+  font-weight: 700;
+}
+
+.imageModerationBulkActions > span {
+  color: #475569;
+  margin-right: auto;
+}
+
+.imageModerationDialogOverlay {
+  align-items: center;
+  background: rgba(15, 23, 42, 0.58);
+  display: flex;
+  inset: 0;
+  justify-content: center;
+  padding: 1rem;
+  position: fixed;
+  z-index: 20;
+}
+
+.imageModerationDialog {
+  background: #ffffff;
+  border: 1px solid #dbeafe;
+  border-radius: 1rem;
+  box-shadow: 0 1.5rem 4rem rgba(15, 23, 42, 0.28);
+  display: grid;
+  gap: 1rem;
+  max-width: 32rem;
+  padding: 1.5rem;
+  width: 100%;
+}
+
+.imageModerationDialog h3 {
+  color: #0f172a;
+  margin: 0;
+}
+
+.imageModerationDialog label:not(.imageModerationCheckboxLabel) {
+  display: grid;
+  gap: 0.35rem;
+  font-weight: 700;
+}
+
+.imageModerationDialogActions {
+  display: flex;
+  gap: 0.65rem;
+  justify-content: flex-end;
+}
+
 .platformImageModerationTable {
   min-width: 64rem;
 }
@@ -110,6 +174,15 @@
   display: inline-block;
   font-size: 0.78rem;
   font-weight: 700;
+}
+
+.gameImageModerationThumbnail {
+  border: 1px solid #cbd5e1;
+  border-radius: 0.4rem;
+  display: block;
+  height: 4.5rem;
+  object-fit: cover;
+  width: 5.5rem;
 }
 
 .platformImageStatusBadge {

@@ -22,6 +22,11 @@ available.
 - The content must remain descriptive and non-technical.
 - The text must describe use cases: importing a collection, exploring owned
   games, viewing the authenticated home page, and maintaining account data.
+- The feature presentation must explain that uploaded platform and game images
+  are re-encoded before storage to remove private metadata such as GPS location,
+  capture date, device information, EXIF, IPTC, XMP and embedded comments.
+- It must also state that proposed images remain subject to administrator
+  validation.
 - The page must expose a single in-progress application notice with a link to
   `/feedback`; it must not embed the feedback form directly.
 - The dedicated `/feedback` page may expose a feedback form only to

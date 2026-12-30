@@ -35,9 +35,14 @@ class PlatformImageStorageUsage:
 class PlatformImageStorageLimitExceededError(ValueError):
     """Signale que les quotas de stockage des images de plateformes sont depasses."""
 
-    USER_MESSAGE = (
+    STORAGE_USER_MESSAGE = (
         "Il y a actuellement trop d'images sur le serveur. "
         "La fonctionnalite est temporairement desactivee."
+    )
+    PENDING_COUNT_USER_MESSAGE = (
+        "Vous avez atteint votre quota maximal d'images en attente de validation. "
+        "Vous pourrez ajouter d'autres images quand l'administrateur aura valide "
+        "vos ajouts en cours."
     )
 
     def __init__(self, reason: str, metrics: Mapping[str, int]):
@@ -51,7 +56,12 @@ class PlatformImageStorageLimitExceededError(ValueError):
             None: Le constructeur ne retourne aucune valeur.
         """
 
-        super().__init__(self.USER_MESSAGE)
+        message = (
+            self.PENDING_COUNT_USER_MESSAGE
+            if reason == "pending_user_count"
+            else self.STORAGE_USER_MESSAGE
+        )
+        super().__init__(message)
         self.reason = reason
         self.metrics = dict(metrics)
 
@@ -125,6 +135,26 @@ class PlatformImageStorageGuard:
             raise self._limit_error("pending_user_bytes", usage, uploaded_bytes)
         if usage.total_image_bytes + uploaded_bytes > self.configuration.max_total_bytes:
             raise self._limit_error("total_bytes", usage, uploaded_bytes)
+
+    def validate_uploaded_count(
+        self,
+        uploaded_count: int,
+        usage: PlatformImageStorageUsage,
+    ) -> None:
+        """Verifie qu'un envoi groupe respecte le quota d'images en attente.
+
+        Args:
+            uploaded_count (int): Nombre d'images ajoutees par l'envoi courant.
+            usage (PlatformImageStorageUsage): Compteurs avant l'envoi.
+
+        Returns:
+            None: La methode ne retourne aucune valeur.
+
+        Raises:
+            PlatformImageStorageLimitExceededError: Si le quota est depasse.
+        """
+        if usage.pending_image_count + uploaded_count > self.configuration.max_pending_images_per_user:
+            raise self._limit_error("pending_user_count", usage, 0)
 
     def _validate_usage_thresholds(self, usage: PlatformImageStorageUsage) -> None:
         if usage.pending_image_count >= self.configuration.max_pending_images_per_user:

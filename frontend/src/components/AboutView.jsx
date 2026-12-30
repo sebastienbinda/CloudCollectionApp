@@ -19,6 +19,7 @@ import {
   LockKeyhole,
   Search,
   Share2,
+  ShieldCheck,
   Smartphone,
   UploadCloud,
 } from "lucide-react";
@@ -135,6 +136,17 @@ function AboutView({
             <p>
               Vos jeux restent rattaches a votre compte. Vous pouvez garder votre collection pour
               vous ou partager un acces controle quand vous le decidez.
+            </p>
+          </article>
+          <article className="aboutFeatureCard aboutFeatureCardGreen">
+            <span className="aboutFeatureIcon" aria-hidden="true">
+              <ShieldCheck size={24} strokeWidth={2.2} />
+            </span>
+            <h3>Images respectueuses de votre vie privée</h3>
+            <p>
+              Avant stockage, les images proposées sont réenregistrées pour supprimer les métadonnées
+              privées comme la localisation GPS, la date, l'appareil et les données EXIF, IPTC ou XMP.
+              Leur publication reste soumise à validation administrateur.
             </p>
           </article>
           <article className="aboutFeatureCard aboutFeatureCardTeal">

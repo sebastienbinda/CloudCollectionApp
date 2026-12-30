@@ -162,11 +162,58 @@ function usePlatformImageModeration(options = {}) {
   };
 
   const acceptImage = async (image) => {
-    await updateStatus(image, "accepted", "Image acceptee.", true);
+    await acceptImages([image], "OTHER");
   };
 
   const refuseImage = async (image) => {
-    await updateStatus(image, "refused", "Image refusee.", false);
+    await refuseImages([image]);
+  };
+
+  const acceptImages = async (selectedImages, imageType = "OTHER") => {
+    await updateImages(
+      selectedImages,
+      async (image) => {
+        await LibraryAdminApi.updatePlatformImageStatus(image.platform_id, image.id, "accepted");
+        if (imageType === "MAIN") {
+          await LibraryAdminApi.updatePlatformImageType(image.platform_id, image.id, "MAIN");
+        }
+      },
+      `${selectedImages.length} image${selectedImages.length > 1 ? "s" : ""} acceptee${selectedImages.length > 1 ? "s" : ""}.`
+    );
+  };
+
+  const refuseImages = async (selectedImages) => {
+    await updateImages(
+      selectedImages,
+      (image) => LibraryAdminApi.updatePlatformImageStatus(image.platform_id, image.id, "refused"),
+      `${selectedImages.length} image${selectedImages.length > 1 ? "s" : ""} refusee${selectedImages.length > 1 ? "s" : ""}.`
+    );
+  };
+
+  const modifyImages = async (selectedImages, imageType = "OTHER") => {
+    await updateImages(
+      selectedImages,
+      (image) => LibraryAdminApi.updatePlatformImageType(image.platform_id, image.id, imageType),
+      `${selectedImages.length} image${selectedImages.length > 1 ? "s" : ""} modifiee${selectedImages.length > 1 ? "s" : "e"}.`
+    );
+  };
+
+  const updateImages = async (selectedImages, action, successMessage) => {
+    if (!selectedImages.length) return;
+    setUpdatingImageId("bulk");
+    setMessage("");
+    setError("");
+    try {
+      for (const image of selectedImages) {
+        await action(image);
+      }
+      setMessage(successMessage);
+      await loadImages();
+    } catch (updateError) {
+      setError(updateError.message || "Impossible de moderer les images de plateformes.");
+    } finally {
+      setUpdatingImageId(null);
+    }
   };
 
   const setMainImage = async (image) => {
@@ -266,6 +313,9 @@ function usePlatformImageModeration(options = {}) {
     refresh: loadImages,
     acceptImage,
     refuseImage,
+    acceptImages,
+    refuseImages,
+    modifyImages,
     setMainImage,
     openPreview: setSelectedPreviewImage,
     closePreview: () => setSelectedPreviewImage(null),

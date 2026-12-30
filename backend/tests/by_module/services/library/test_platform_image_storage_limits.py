@@ -15,6 +15,7 @@ from io import BytesIO
 import tempfile
 import unittest
 
+from PIL import Image
 from werkzeug.datastructures import FileStorage
 
 from services.database import DatabaseConfiguration
@@ -98,8 +99,10 @@ class PlatformImageStorageLimitsTest(unittest.TestCase):
             FileStorage: Fichier multipart factice.
         """
 
+        output = BytesIO()
+        Image.new("RGB", (2, 2), (len(content) % 255, 80, 120)).save(output, format="PNG")
         return FileStorage(
-            stream=BytesIO(content),
+            stream=BytesIO(output.getvalue()),
             filename="console.png",
             content_type="image/png",
         )
@@ -117,7 +120,7 @@ class PlatformImageStorageLimitsTest(unittest.TestCase):
         service = self.create_service(
             PlatformImageConfiguration(
                 self.temp_directory.name,
-                10,
+                1024,
                 max_pending_images_per_user=1,
             )
         )
@@ -127,11 +130,12 @@ class PlatformImageStorageLimitsTest(unittest.TestCase):
             "total_image_bytes": 3,
         }
 
-        with self.assertRaises(PlatformImageStorageLimitExceededError):
+        with self.assertRaises(PlatformImageStorageLimitExceededError) as context:
             service.upload_image(1, self.image_file(), "user@example.com")
 
         self.assertEqual([], self.image_repository.created_images)
         self.assertEqual("pending_user_count", self.notifier.disabled_calls[0][1])
+        self.assertIn("quota maximal", str(context.exception))
 
     def test_upload_rejects_when_user_pending_size_limit_is_exceeded(self):
         """Verifie le blocage quand la taille en attente utilisateur est depassee.
@@ -146,7 +150,7 @@ class PlatformImageStorageLimitsTest(unittest.TestCase):
         service = self.create_service(
             PlatformImageConfiguration(
                 self.temp_directory.name,
-                10,
+                1024,
                 max_pending_bytes_per_user=6,
                 max_total_bytes=100,
             )
@@ -176,7 +180,7 @@ class PlatformImageStorageLimitsTest(unittest.TestCase):
         service = self.create_service(
             PlatformImageConfiguration(
                 self.temp_directory.name,
-                10,
+                1024,
                 max_pending_bytes_per_user=100,
                 max_total_bytes=5,
             )

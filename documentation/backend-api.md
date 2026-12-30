@@ -577,15 +577,29 @@ and GIF. The backend stores the file under `BACKEND_IMG_DIR`, creates a
 `user_id` resolved from the Bearer token subject, then notifies
 `ADMIN_NOTIFICATION_EMAIL` when configured.
 
-`POST /api/library/games/<game_id>/image` uses the same multipart field and
-accepted formats, but stores the proposal in `t_game_image` linked to the
-global game. New proposals use `type = OTHER` and `status = WAITING_VALIDATION`;
-the proposer is resolved from the Bearer token.
+`POST /api/library/games/<game_id>/image` uses the same multipart field, which
+may be repeated to submit several images in one request, and the same accepted
+formats. It stores each proposal in `t_game_image` linked to the global game.
+New proposals use `type = OTHER` and `status = WAITING_VALIDATION`;
+the category is selected by an administrator during acceptance and the proposer
+is resolved from the Bearer token. Allowed categories are `BOX_COVER`,
+`CARTRIDGE_DISC`, `IN_GAME` and `OTHER`.
 
 The maximum file size for both platform and game images is configured with
 `PLATFORM_IMAGE_MAX_UPLOAD_BYTES`. Its default is `10485760` bytes (10 MiB)
 when the deployment `.env` does not define the variable; oversized files are
 rejected with `422` and are not persisted.
+
+`PLATFORM_IMAGE_MAX_PENDING_IMAGES_PER_USER` limits the number of pending
+platform and game images combined for each user. Its default is `100`. When
+the quota is reached, both upload endpoints reject the request and explain
+that new images can be submitted after the administrator validates pending
+images.
+
+Before persistence, both upload endpoints reencode each image and remove
+private metadata such as EXIF, GPS location, capture date, camera information,
+IPTC, XMP and file comments. The visible orientation is preserved. Files that
+cannot be decoded as supported images are rejected and are never persisted.
 
 ### Delete Game Image
 
@@ -915,8 +929,17 @@ Access and error status:
 
 `GET /api/library/games/images` uses the same pagination, status and sort
 parameters as platform image moderation and returns the game name, proposer,
-status, type and public image URL. `PUT /api/library/games/<game_id>/image/<image_id>/status/<status>`
-accepts `accepted` or `refused`; refusal deletes the row and stored file.
+status, type, category, public image URL and a `storage_summary` object with
+`total_images` and `total_size_bytes` for all game images. `PUT
+/api/library/games/<game_id>/image/<image_id>/status/<status>` accepts `accepted`
+or `refused`; refusal deletes the row and stored file. Accepting an image
+requires this JSON body:
+
+```json
+{"category": "BOX_COVER"}
+```
+
+The category must be `BOX_COVER`, `CARTRIDGE_DISC`, `IN_GAME` or `OTHER`.
 `PUT /api/library/games/<game_id>/image/<image_id>/type/<image_type>` accepts
 `MAIN` or `OTHER` and ensures that a game has at most one main image. These
 routes require profile `ADMIN` and return `403` for unauthorized calls and

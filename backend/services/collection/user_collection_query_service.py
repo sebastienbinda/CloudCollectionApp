@@ -491,7 +491,7 @@ class UserCollectionQueryService:
         }
 
     def _game_payload(self, row: dict[str, Any]) -> dict[str, Any]:
-        return {
+        payload = {
             "id": int(row["id"]),
             "name": self._text_value(row.get("name")),
             "platform_name": self._text_value(row.get("platform_name")),
@@ -518,7 +518,11 @@ class UserCollectionQueryService:
         }
         if "images" in row:
             payload["images"] = [
-                {"id": int(image["id"]), "type": self._text_value(image.get("type"))}
+                {
+                    "id": int(image["id"]),
+                    "type": self._text_value(image.get("type")),
+                    "category": self._text_value(image.get("category")),
+                }
                 for image in row.get("images") or []
             ]
         return payload

@@ -1,5 +1,5 @@
 /* Projet : CloudCollectionApp | Date : 2026-12-30 | Auteurs : OpenAI ChatGPT, Codex, Binda Sébastien | Licence : Apache 2.0 */
-.gameImagesSection { display: flex; gap: 1rem; align-items: flex-start; margin: 1rem 0; }
+.gameImagesSection { margin: 1rem 0; min-width: 0; }
 .gameImagePlaceholder {
   align-items: center;
   background: linear-gradient(135deg, #eff6ff, #f8fafc);
@@ -17,11 +17,58 @@
 .gameImagePlaceholder svg { fill: none; height: 3rem; stroke: #2563eb; stroke-linecap: round; stroke-linejoin: round; stroke-width: 1.5; width: 3rem; }
 .gameImagePlaceholder strong { color: #1e3a8a; font-size: 1.05rem; }
 .gameImagePlaceholder span { max-width: 30rem; }
-.gameMainImage { max-width: 20rem; max-height: 28rem; object-fit: contain; border-radius: .5rem; }
-.gameMainImageWrapper, .gameImageThumbnailWrapper { display: grid; gap: .35rem; justify-items: start; }
-.gameImageCarousel { display: flex; gap: .5rem; flex-wrap: wrap; }
-.gameImageCarousel img { width: 5rem; height: 7rem; object-fit: cover; border-radius: .25rem; }
+.gameMainImage { display: block; width: 20rem; height: 28rem; object-fit: contain; border-radius: .5rem; }
+.gameImageCarouselItem { display: grid; flex: 0 0 20rem; gap: .35rem; justify-items: start; position: relative; scroll-snap-align: start; }
+.gameImageCategory { color: #475569; font-size: .8rem; font-weight: 700; }
+.gameImageDeleteButton {
+  align-items: center;
+  background: #dc2626;
+  border: 2px solid #fff;
+  border-radius: 999px;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, .3);
+  color: #fff;
+  cursor: pointer;
+  display: inline-flex;
+  height: 2rem;
+  justify-content: center;
+  padding: .35rem;
+  position: absolute;
+  right: .45rem;
+  top: .45rem;
+  transition: background-color .15s ease, transform .15s ease;
+  width: 2rem;
+  z-index: 1;
+}
+.gameImageDeleteButton:hover { background: #b91c1c; transform: scale(1.05); }
+.gameImageDeleteButton:focus-visible { outline: 3px solid rgba(220, 38, 38, .35); outline-offset: 2px; }
+.gameImageDeleteButton:disabled { cursor: wait; opacity: .65; }
+.gameImageDeleteButton svg { fill: none; height: 1rem; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; stroke-width: 2; width: 1rem; }
+.gameImageCarousel { display: flex; gap: 1rem; max-width: 100%; overflow-x: auto; overscroll-behavior-inline: contain; padding: .25rem .25rem .75rem; scroll-snap-type: x mandatory; scrollbar-width: thin; }
 .gameImageUploadSection { margin: 1rem 0; display: grid; gap: .5rem; }
+.imagePrivacyDialogOverlay {
+  align-items: center;
+  background: rgba(15, 23, 42, .62);
+  display: flex;
+  inset: 0;
+  justify-content: center;
+  padding: 1rem;
+  position: fixed;
+  z-index: 1000;
+}
+.imagePrivacyDialog {
+  background: #fff;
+  border: 1px solid #86efac;
+  border-radius: .75rem;
+  box-shadow: 0 1rem 3rem rgba(15, 23, 42, .25);
+  color: #14532d;
+  display: grid;
+  gap: .65rem;
+  max-width: 36rem;
+  padding: 1.25rem;
+}
+.imagePrivacyDialog h2 { color: #166534; font-size: 1.15rem; margin: 0; }
+.imagePrivacyDialog p { margin: 0; }
+.imagePrivacyDialogActions { display: flex; flex-wrap: wrap; gap: .6rem; justify-content: flex-end; margin-top: .35rem; }
 .gameImageUploadButton {
   align-items: center;
   background: #2563eb;
@@ -41,3 +88,8 @@
 .gameImageUploadButton:focus-within { outline: 3px solid rgba(37, 99, 235, .28); outline-offset: 2px; }
 .gameImageUploadButton svg { fill: none; height: 1.15rem; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; stroke-width: 2; width: 1.15rem; }
 .gameImageFileInput { height: 1px; opacity: 0; overflow: hidden; position: absolute; width: 1px; }
+
+@media (max-width: 36rem) {
+  .gameImageCarouselItem { flex-basis: 80vw; }
+  .gameMainImage { width: 80vw; height: 24rem; }
+}

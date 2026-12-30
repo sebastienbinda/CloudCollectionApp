@@ -30,13 +30,13 @@ class PlatformImageConfiguration:
 
     image_directory_path: str
     max_upload_bytes: int
-    max_pending_images_per_user: int = 20
+    max_pending_images_per_user: int = 100
     max_pending_bytes_per_user: int = 52428800
     max_total_bytes: int = 1073741824
 
     DEFAULT_IMAGE_DIRECTORY_PATH = "/images"
     DEFAULT_MAX_UPLOAD_BYTES = 10485760
-    DEFAULT_MAX_PENDING_IMAGES_PER_USER = 20
+    DEFAULT_MAX_PENDING_IMAGES_PER_USER = 100
     DEFAULT_MAX_PENDING_BYTES_PER_USER = 52428800
     DEFAULT_MAX_TOTAL_BYTES = 1073741824
 

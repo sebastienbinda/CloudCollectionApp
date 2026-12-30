@@ -35,6 +35,17 @@ test("la page A propos pointe vers la page dediee de retour utilisateur", () => 
   assert.equal(feedbackApiSource.includes("AuthApi.getAuthorizationHeaders()"), true);
 });
 
+test("la page A propos explique la protection des metadonnees des images", () => {
+  const aboutSource = readFileSync(
+    new URL("../src/components/AboutView.jsx", import.meta.url),
+    "utf8"
+  );
+
+  assert.equal(aboutSource.includes("Images respectueuses de votre vie privée"), true);
+  assert.equal(aboutSource.includes("localisation GPS"), true);
+  assert.equal(aboutSource.includes("validation administrateur"), true);
+});
+
 test("la page de retour utilisateur est routee et accessible depuis le menu", () => {
   const routingSource = readFileSync(
     new URL("../src/appRouting.js", import.meta.url),

@@ -65,6 +65,10 @@
   justify-self: start;
 }
 
+.platformImageUploadForm .imagePrivacyDialogOverlay {
+  justify-self: auto;
+}
+
 .platformImageFileInput {
   height: 1px;
   opacity: 0;
