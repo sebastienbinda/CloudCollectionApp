@@ -32,7 +32,11 @@
 - Docker images are rebuilt and scanned with Trivy on pull requests, branch
   pushes, tags and the weekly scheduled run.
 - Trivy reports `HIGH` and `CRITICAL` fixed vulnerabilities in GitHub Code
-  Scanning and fails the image audit job when one is found.
+  Scanning and fails the image audit job when one is found. The repository
+  keeps only narrowly justified exceptions in `.trivyignore`; the current
+  exception for `CVE-2025-47273` covers a stale `setuptools` entry from the
+  Python base image SBOM, while the package is removed from the final backend
+  image.
 - Dependabot checks Docker base image updates weekly from `.github/dependabot.yml`
   and can open pull requests when a newer image is available.
 

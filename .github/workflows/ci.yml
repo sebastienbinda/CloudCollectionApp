@@ -299,6 +299,7 @@ jobs:
           vuln-type: os,library
           severity: HIGH,CRITICAL
           limit-severities-for-sarif: true
+          trivyignores: .trivyignore
 
       - name: Publish Trivy report to GitHub Code Scanning
         if: always()

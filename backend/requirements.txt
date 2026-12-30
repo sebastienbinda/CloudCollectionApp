@@ -14,6 +14,9 @@ SQLAlchemy
 alembic
 cryptography
 gunicorn
+# Versions minimales imposees pour corriger les vulnerabilites des images Docker.
+setuptools>=78.1.1
+urllib3>=2.8.0
 pandas
 odfpy
 openpyxl
