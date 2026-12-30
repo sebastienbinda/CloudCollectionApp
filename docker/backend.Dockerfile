@@ -21,9 +21,9 @@ WORKDIR /app
 RUN apt-get update \
     && apt-get upgrade -y --no-install-recommends \
     && apt-get install -y --no-install-recommends \
-        libreoffice-calc \
-        libreoffice-writer \
-        fonts-dejavu \
+        libreoffice-calc=4:26.8.3.1-0+deb13u1 \
+        libreoffice-writer=4:26.8.3.1-0+deb13u1 \
+        fonts-dejavu=2.37-8 \
     && rm -rf /var/lib/apt/lists/*
 
 COPY backend/requirements.txt .

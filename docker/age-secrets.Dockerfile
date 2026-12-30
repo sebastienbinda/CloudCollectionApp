@@ -17,10 +17,10 @@ LABEL org.opencontainers.image.title="CloudCollectionApp age secrets tools"
 
 RUN apk upgrade --no-cache \
     && apk add --no-cache \
-    age \
-    bash \
-    coreutils \
-    tar
+    age=1.4.0-r0 \
+    bash=5.3.9-r2 \
+    coreutils=9.11-r3 \
+    tar=1.35-r5
 
 WORKDIR /workspace
 
