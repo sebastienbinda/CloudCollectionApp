@@ -345,6 +345,7 @@ validation.
 | `GET` | `/api/library/platforms` | Lists global reference platforms. |
 | `GET` | `/api/library/platforms/<platform_id>` | Returns one global reference platform with aliases. |
 | `GET` | `/api/library/platforms/<platform_id>/image/<image_id>` | Returns one accepted platform image file. |
+| `GET` | `/api/library/games/<game_id>/image/<image_id>` | Returns one accepted game image file. |
 | `GET` | `/api/library/studios` | Lists global reference studios. |
 | `GET` | `/api/library/games` | Lists global reference games, optionally enriched with the current user's collection and wishlist markers. |
 | `GET` | `/api/library/games/<game_id>` | Returns one global reference game. |
@@ -492,6 +493,16 @@ Image file errors use:
 - `404` when the platform image is unknown, not accepted, missing on disk or
   unreadable.
 
+### Library Game Image File
+
+```http
+GET /api/library/games/<game_id>/image/<image_id>
+```
+
+This public route serves only accepted game images, with the detected MIME type
+and disabled cache max age. It returns `404` for an unknown, pending, missing
+or unreadable image.
+
 ### Library Game List Response
 
 ```json
@@ -537,6 +548,9 @@ Library errors use:
 - `503` when database configuration is missing or invalid;
 - `500` when a read fails unexpectedly.
 
+Game list and detail responses include `images`, an array containing only
+accepted image metadata (`id` and `type`).
+
 ## Protected Library Image Routes
 
 The upload route requires a Bearer token with at least profile `USER`. The
@@ -546,6 +560,8 @@ user id.
 | Method | Route | Purpose |
 | --- | --- | --- |
 | `POST` | `/api/library/platforms/<platform_id>/image` | Uploads a proposed image for one platform. |
+| `POST` | `/api/library/games/<game_id>/image` | Uploads a proposed image for one game. |
+| `DELETE` | `/api/library/games/<game_id>/image/<image_id>` | Deletes a game image when the requester is its proposer or an administrator. |
 
 ### Upload Platform Image
 
@@ -560,6 +576,30 @@ and GIF. The backend stores the file under `BACKEND_IMG_DIR`, creates a
 `t_platform_image` row with `type = OTHER`, `status = WAITING_VALIDATION` and
 `user_id` resolved from the Bearer token subject, then notifies
 `ADMIN_NOTIFICATION_EMAIL` when configured.
+
+`POST /api/library/games/<game_id>/image` uses the same multipart field and
+accepted formats, but stores the proposal in `t_game_image` linked to the
+global game. New proposals use `type = OTHER` and `status = WAITING_VALIDATION`;
+the proposer is resolved from the Bearer token.
+
+The maximum file size for both platform and game images is configured with
+`PLATFORM_IMAGE_MAX_UPLOAD_BYTES`. Its default is `10485760` bytes (10 MiB)
+when the deployment `.env` does not define the variable; oversized files are
+rejected with `422` and are not persisted.
+
+### Delete Game Image
+
+```http
+DELETE /api/library/games/<game_id>/image/<image_id>
+Authorization: Bearer <user-or-admin-token>
+```
+
+The route requires at least `USER`. A `USER` may delete only an image proposed
+by that account; an `ADMIN` may delete any image. If the deleted image is
+`MAIN`, the oldest remaining accepted image is automatically promoted to
+`MAIN`. The response contains `replacement_image` when a promotion occurred.
+It returns `403` for an image owned by another user and `404` for an unknown
+image.
 
 Successful response:
 
@@ -601,6 +641,9 @@ are separate from the public read-only Library consultation endpoints.
 | `GET` | `/api/library/platforms/images` | Lists platform images for moderation. |
 | `PUT` | `/api/library/platforms/<platform_id>/image/<image_id>/status/<status>` | Accepts or refuses one platform image. |
 | `PUT` | `/api/library/platforms/<platform_id>/image/<image_id>/type/<image_type>` | Changes one platform image type. |
+| `GET` | `/api/library/games/images` | Lists game images for moderation. |
+| `PUT` | `/api/library/games/<game_id>/image/<image_id>/status/<status>` | Accepts or refuses one game image. |
+| `PUT` | `/api/library/games/<game_id>/image/<image_id>/type/<image_type>` | Changes one game image type. |
 
 ### Reset Library
 
@@ -867,6 +910,17 @@ Access and error status:
 
 - `403` when the Bearer token is missing or does not carry profile `ADMIN`;
 - `404` when the platform, image or type is unknown or invalid.
+
+### Game Image Moderation
+
+`GET /api/library/games/images` uses the same pagination, status and sort
+parameters as platform image moderation and returns the game name, proposer,
+status, type and public image URL. `PUT /api/library/games/<game_id>/image/<image_id>/status/<status>`
+accepts `accepted` or `refused`; refusal deletes the row and stored file.
+`PUT /api/library/games/<game_id>/image/<image_id>/type/<image_type>` accepts
+`MAIN` or `OTHER` and ensures that a game has at most one main image. These
+routes require profile `ADMIN` and return `403` for unauthorized calls and
+`404` for unknown game, image, status or type.
 
 ## Game Collection Routes
 
@@ -1668,11 +1722,12 @@ number of games to process and links to `FRONTEND_PUBLIC_URL` plus the filtered
 
 The backend also runs a daily pending-game validation check at
 `GAME_VALIDATION_DAILY_NOTIFICATION_TIME`, using local `HH:MM` format and
-defaulting to `04:15`. When at least one global Library game has
+defaulting to `04:15`. When at least one global Library game or game image has
 `status = WAITING_VALIDATION`, the same address receives a templated email with
-the number of games to validate and links to `FRONTEND_PUBLIC_URL` plus the
-filtered `/bibliotheque/jeux?status=WAITING_VALIDATION` page. If the recipient
-is not configured, the backend logs a warning and keeps running.
+separate counts for games and game images to validate. The email links to
+`FRONTEND_PUBLIC_URL` plus the filtered game validation page and the image
+moderation page. If the recipient is not configured, the backend logs a warning
+and keeps running; no email is sent when both counts are zero.
 
 Users impacted by an administrator merge of a flagged duplicate receive a
 separate templated email. The message names the removed game, the kept game,

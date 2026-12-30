@@ -21,6 +21,7 @@ from sqlalchemy.engine import Engine
 
 from services.database.database_configuration import DatabaseConfiguration
 from services.database.game_validation_repository import SqlAlchemyGameValidationRepository
+from services.database.game_image_repository import SqlAlchemyGameImageRepository
 from services.email import EmailConfiguration, EmailSenderFactory, EmailTemplateRenderer
 
 EngineFactory = Callable[[str], Engine]
@@ -40,6 +41,7 @@ class GameValidationDailyNotificationService:
         site_url: str | None = None,
         template_path: str | Path | None = None,
         template_renderer: EmailTemplateRenderer | None = None,
+        game_image_repository: SqlAlchemyGameImageRepository | None = None,
         logger: logging.Logger | None = None,
     ):
         """Initialise le service de notification quotidienne de validation.
@@ -70,6 +72,7 @@ class GameValidationDailyNotificationService:
         self.repository = repository or SqlAlchemyGameValidationRepository(
             configuration.schema_name,
         )
+        self.game_image_repository = game_image_repository
         self.email_sender = email_sender
         if admin_notification_email is None:
             admin_notification_email = os.getenv("ADMIN_NOTIFICATION_EMAIL", "")
@@ -90,7 +93,11 @@ class GameValidationDailyNotificationService:
             GameValidationDailyNotificationService: Service configure.
         """
 
-        return cls(DatabaseConfiguration.from_environment())
+        configuration = DatabaseConfiguration.from_environment()
+        return cls(
+            configuration,
+            game_image_repository=SqlAlchemyGameImageRepository(configuration.schema_name),
+        )
 
     @classmethod
     def default_template_path(cls) -> Path:
@@ -134,9 +141,10 @@ class GameValidationDailyNotificationService:
             int: Nombre de jeux en attente lors de la verification.
         """
 
-        waiting_validation_count = self._count_waiting_validation_games()
-        if waiting_validation_count <= 0:
-            return waiting_validation_count
+        waiting_validation_count, waiting_image_count = self._count_waiting_validation_items()
+        total_waiting_count = waiting_validation_count + waiting_image_count
+        if total_waiting_count <= 0:
+            return total_waiting_count
         if not self.admin_notification_email:
             self.logger.warning(
                 "ADMIN_NOTIFICATION_EMAIL absent: notification quotidienne jeux a valider ignoree."
@@ -147,23 +155,35 @@ class GameValidationDailyNotificationService:
         )
         sender.send_email(
             recipient_email=self.admin_notification_email,
-            subject="Jeux en attente de validation",
-            body=self._build_email_body(waiting_validation_count),
+            subject="Jeux et images en attente de validation",
+            body=self._build_email_body(waiting_validation_count, waiting_image_count),
         )
-        return waiting_validation_count
+        return total_waiting_count
 
     def _count_waiting_validation_games(self) -> int:
         with self.engine.connect() as connection:
             return self.repository.count_waiting_validation_games(connection)
 
-    def _build_email_body(self, waiting_validation_count: int) -> str:
+    def _count_waiting_validation_items(self) -> tuple[int, int]:
+        with self.engine.connect() as connection:
+            game_count = self.repository.count_waiting_validation_games(connection)
+            image_count = (
+                self.game_image_repository.count_waiting_validation_images(connection)
+                if self.game_image_repository is not None
+                else 0
+            )
+        return game_count, image_count
+
+    def _build_email_body(self, waiting_validation_count: int, waiting_image_count: int = 0) -> str:
         library_games_url = f"{self.site_url}/bibliotheque/jeux?status=WAITING_VALIDATION"
         return self.template_renderer.render(
             self.template_path,
             {
                 "waiting_validation_count": waiting_validation_count,
+                "waiting_image_count": waiting_image_count,
                 "site_url": self.site_url,
                 "library_games_url": library_games_url,
+                "image_moderation_url": f"{self.site_url}/configuration/images-plateformes",
             },
         )
 

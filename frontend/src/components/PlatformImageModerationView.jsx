@@ -14,6 +14,7 @@
  */
 import PageLayout from "./PageLayout";
 import PlatformImageModerationSection from "./PlatformImageModerationSection";
+import GameImageModerationSection from "./GameImageModerationSection";
 
 /**
  * Affiche la page dediee a la moderation des images de plateformes.
@@ -24,6 +25,7 @@ import PlatformImageModerationSection from "./PlatformImageModerationSection";
  */
 function PlatformImageModerationView({
   platformImageModeration,
+  gameImageModeration,
   canModeratePlatformImages,
   isAuthenticated,
   canUseCollectionViews,
@@ -71,7 +73,10 @@ function PlatformImageModerationView({
         Retour
       </button>
       {canModeratePlatformImages ? (
-        <PlatformImageModerationSection moderation={platformImageModeration} />
+        <>
+          <PlatformImageModerationSection moderation={platformImageModeration} />
+          <GameImageModerationSection moderation={gameImageModeration} />
+        </>
       ) : (
         <p className="error">La moderation des images de plateformes est indisponible.</p>
       )}

@@ -154,6 +154,11 @@ class LibraryPayloadSerializer:
             payload["in_current_user_collection"] = bool(row.get("in_current_user_collection"))
         if "in_current_user_wishlist" in row:
             payload["in_current_user_wishlist"] = bool(row.get("in_current_user_wishlist"))
+        if "images" in row:
+            payload["images"] = [
+                {"id": int(image["id"]), "type": self.text_value(image.get("type"))}
+                for image in row.get("images") or []
+            ]
         return payload
 
     def date_value(self, value: Any) -> str:

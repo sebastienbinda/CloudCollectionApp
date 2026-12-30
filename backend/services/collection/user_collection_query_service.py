@@ -23,6 +23,7 @@ from services.database.database_configuration import DatabaseConfiguration
 from services.database.user_collection_query_repository import (
     SqlAlchemyUserCollectionQueryRepository,
 )
+from services.database.game_image_repository import SqlAlchemyGameImageRepository
 
 from .user_collection_query_contract import (
     UserCollectionGameQueryCriteria,
@@ -241,6 +242,7 @@ class UserCollectionQueryService:
         repository: UserCollectionQueryRepository | None = None,
         engine: Engine | None = None,
         engine_factory: EngineFactory = create_engine,
+        game_image_repository=None,
     ):
         """Initialise le service de consultation de collection.
 
@@ -265,6 +267,7 @@ class UserCollectionQueryService:
         self.repository = repository or SqlAlchemyUserCollectionQueryRepository(
             configuration.schema_name,
         )
+        self.game_image_repository = game_image_repository
 
     def get_statistics(
         self,
@@ -297,11 +300,12 @@ class UserCollectionQueryService:
                 if include_wishlist
                 else self._empty_statistics_payload()
             )
-        return {
+        payload = {
             **collection_statistics,
             "collection": collection_statistics,
             "wishlist": wishlist_statistics,
         }
+        return payload
 
     @staticmethod
     def _empty_statistics_payload() -> dict[str, Any]:
@@ -405,6 +409,11 @@ class UserCollectionQueryService:
                 criteria,
             )
             rows = self.repository.list_games(connection, user_id, criteria)
+            if self.game_image_repository is not None:
+                for row in rows:
+                    row["images"] = self.game_image_repository.list_accepted_images(
+                        connection, int(row["id"])
+                    )
         return {
             "page": self._page_payload(criteria, total_elements),
             "games": [self._game_payload(row) for row in rows],
@@ -432,6 +441,10 @@ class UserCollectionQueryService:
 
         with self.engine.connect() as connection:
             row = self.repository.find_game(connection, user_id, game_id, region)
+            if row is not None and self.game_image_repository is not None:
+                row["images"] = self.game_image_repository.list_accepted_images(
+                    connection, int(row["id"])
+                )
             return None if row is None else self._game_payload(row)
 
     def get_collection_file_path(self, user_id: int) -> str:
@@ -503,6 +516,12 @@ class UserCollectionQueryService:
             "description": self._nullable_text_value(row.get("description")),
             "wishlist": bool(row.get("wishlist")),
         }
+        if "images" in row:
+            payload["images"] = [
+                {"id": int(image["id"]), "type": self._text_value(image.get("type"))}
+                for image in row.get("images") or []
+            ]
+        return payload
 
     def _nullable_date_value(self, value: Any) -> str | None:
         return None if value is None else self._date_value(value)

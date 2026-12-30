@@ -19,6 +19,7 @@ import "./styles/table-components.css";
 import "./styles/library.css";
 import "./styles/admin.css";
 import "./styles/platform-image-moderation.css";
+import "./styles/game-images.css";
 import "./styles/editorial-views.css";
 import "./styles/collection-onboarding.css";
 import "./styles/game-detail.css";

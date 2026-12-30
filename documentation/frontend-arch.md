@@ -187,6 +187,17 @@ Use the following domain folders for new or modified hooks:
 - Public platform detail displays accepted platform images returned by the
   platform detail payload. Image URLs are built by `LibraryApi` from the public
   accepted-image endpoint with cache-busting when needed.
+- Public and collection game details display accepted game images returned by
+  their game detail payload. URLs are built by `LibraryApi.buildGameImageUrl`;
+  authenticated `USER` and `ADMIN` users may propose an image from either detail
+  view with `LibraryApi.uploadGameImage`; `GUEST` remains excluded.
+- When a game has no accepted image, the detail view displays a themed
+  `Aucun visuel` placeholder and invites eligible users to submit one.
+- The proposer or an `ADMIN` may delete an accepted image from game detail with
+  `LibraryApi.deleteGameImage`; after deleting `MAIN`, the detail reloads so the
+  backend-selected replacement is displayed.
+- Collection and wishlist game cards consume the accepted game image metadata
+  returned by the Library game payload; pending images are never displayed.
 - Authenticated non-`ADMIN` users may upload a proposed platform image from
   public platform detail through `LibraryApi.uploadPlatformImage`. The component
   owns only file selection and display; the hook owns upload state and messages.
@@ -224,6 +235,11 @@ Use the following domain folders for new or modified hooks:
   `usePlatformImageModeration`, and the Configuration section only renders the
   filters, paginated `TableComponent`, thumbnails, preview dialog and action
   buttons.
+- Game image moderation follows the same domain rules in the existing
+  Configuration moderation section: protected calls stay in `LibraryAdminApi`,
+  state in `useGameImageModeration`, and rendering/actions in
+  `GameImageModerationSection`. Accept, refuse and select-main actions must use
+  the backend game image routes.
 
 ### User Administration
 

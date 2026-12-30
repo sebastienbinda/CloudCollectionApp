@@ -28,6 +28,7 @@ function renderPlatformImageModerationView(props, pageLayoutProps) {
       {...pageLayoutProps}
       canModeratePlatformImages={props.actionPermissions.canModeratePlatformImages}
       platformImageModeration={props.platformImageModeration}
+      gameImageModeration={props.gameImageModeration}
     />
   );
 }

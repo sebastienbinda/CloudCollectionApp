@@ -41,7 +41,11 @@
   report the displayed Library game as a possible duplicate after an explicit
   confirmation, even when that game is not attached to their own collection.
   When the displayed game is also in the connected user's collection, the page
-  shows an ownership indicator.
+  shows an ownership indicator and accepted game images. Authenticated
+  authenticated users may propose a game image for validation, and the proposer
+  or an administrator may delete an accepted image. The collection game detail
+  exposes the same upload and deletion actions for authenticated users. When no
+  accepted image exists, both details display an `Aucun visuel` placeholder.
 - `/`: redirects to `/about` without a token, to `/collection` with a
   non-`ADMIN` token, and to `/configuration` with an `ADMIN` token.
 
@@ -54,6 +58,8 @@ The platform image file route
 `GET /api/library/platforms/<platform_id>/image/<image_id>` is public only for
 images accepted by an administrator; waiting images must not be displayed from
 public pages.
+The game image file route
+`GET /api/library/games/<game_id>/image/<image_id>` follows the same rule.
 
 ## Authenticated Routes
 
@@ -187,6 +193,12 @@ protected status endpoint only when route discovery confirms access; refusal
 removes the image from the local list after backend success. The `MAIN` action
 must call the protected type endpoint only when route discovery confirms access
 and refresh the list after success.
+
+The same Configuration area may expose game image moderation when route
+discovery confirms `GET /api/library/games/images`. It uses server-side
+pagination and status/game filters, previews accepted or pending proposals,
+and applies accept, refuse and `MAIN` actions through the protected game image
+routes.
 
 The import onboarding page must remain a frontend workflow only: validation,
 deduplication, database updates and filesystem storage decisions belong to the

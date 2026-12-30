@@ -88,6 +88,8 @@ Use one controller per functional area when possible, for example:
   Bibliotheque reads of global platforms, studios and games.
 - `PlatformImageController` for platform image upload, accepted public image
   files and administrator moderation routes.
+- `GameImageController` for game image upload, accepted public image files and
+  administrator moderation routes.
 
 ### Services
 
@@ -106,8 +108,9 @@ Use domain folders under `backend/services/`:
   contracts; detailed collection statistics; `collection/imports/` also owns format-independent import
   contracts, value mapping, matching configuration and shared validators;
 - `library/`: public read-only consultation of global reference games,
-  platforms and studios, plus platform image upload/public read/moderation
-  business services and the scheduled duplicate-game administrator notification;
+  platforms and studios, plus platform/game image upload/public read/moderation
+  business services and the scheduled duplicate-game and pending game/image
+  administrator notifications;
 - `logging/`: backend logging setup and handlers;
 - `ods/`: user collection ODS import readers, archive access, XML fallback and
   import cache;
@@ -169,13 +172,14 @@ temporary file, but parsing, copying to the user workspace, transaction
 orchestration, reinitialization cleanup and cleanup on failure belong to
 services and repositories.
 
-Platform image workflows must keep HTTP mapping in
-`backend/controllers/platform_image_controller.py`. File validation, storage
+Platform and game image workflows must keep HTTP mapping in
+`backend/controllers/platform_image_controller.py` and
+`backend/controllers/game_image_controller.py`. File validation, storage
 path selection, public accepted-image lookup, moderation status/type decisions
 and administrator notifications belong in `backend/services/library/`.
-Persistence details for `t_platform_image` belong in
-`backend/services/database/platform_image_repository.py`. Controllers must not
-copy files, build SQL queries or decide whether an image is public.
+Persistence details for `t_platform_image` and `t_game_image` belong in their
+respective database repositories. Controllers must not copy files, build SQL
+queries or decide whether an image is public.
 
 ### Authentication And Authorization
 

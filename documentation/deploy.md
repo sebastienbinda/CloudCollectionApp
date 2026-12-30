@@ -59,6 +59,11 @@ least:
   subdirectories of `APPLICATION_WORKDIR` do not fit.
 - non-secret SMTP variables.
 
+`PLATFORM_IMAGE_MAX_UPLOAD_BYTES` controls the maximum size of each platform
+and game image upload. The recommended deployment value is `10485760` bytes
+(10 MiB), which is also the backend default when the variable is absent. The
+backend rejects the upload before persisting it when this limit is exceeded.
+
 With Docker `userns-remap`, host UID/GID values must be computed from the
 subordinate range start in `/etc/subuid` or `/etc/subgid` plus the container
 UID/GID. For example, with `dockremap:100000:65536` and `RUNTIME_UID=10001`,

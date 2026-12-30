@@ -18,11 +18,11 @@ from pathlib import Path
 
 @dataclass(frozen=True)
 class PlatformImageConfiguration:
-    """Decrit la configuration applicative des images de plateformes.
+    """Décrit la configuration applicative des images de la Bibliothèque.
 
     Attributes:
         image_directory_path (str): Chemin conteneur du repertoire d'images.
-        max_upload_bytes (int): Taille maximale acceptee pour une image uploadee.
+        max_upload_bytes (int): Taille maximale acceptée pour une image de plateforme ou de jeu.
         max_pending_images_per_user (int): Nombre maximal d'images en attente par utilisateur.
         max_pending_bytes_per_user (int): Taille maximale en attente par utilisateur.
         max_total_bytes (int): Taille maximale totale des images stockees.

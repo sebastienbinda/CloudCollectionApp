@@ -66,6 +66,43 @@ class LibraryAdminApi {
   }
 
   /**
+   * Liste les images de jeux a moderer.
+   *
+   * @param {Object} criteria - Filtres de moderation.
+   * @returns {Promise<Object>} Images de jeux retournees par le backend.
+   * @throws {LibraryAdminApiError} Si la lecture est refusee.
+   */
+  static async listGameImages(criteria = {}) {
+    const status = criteria.status ? `?status=${encodeURIComponent(criteria.status)}` : "";
+    const requestOptions = { method: "GET", headers: AuthApi.getAuthorizationHeaders() };
+    const response = await BackendAvailabilityGuard.fetch(`/api/library/games/images${status}`, requestOptions);
+    const data = await this.parseJsonResponse(response, "Impossible de charger les images de jeux.");
+    if (!response.ok) throw this.createErrorFromResponse(response, data, "Impossible de charger les images de jeux.", requestOptions);
+    return data;
+  }
+
+  /**
+   * Applique une action de moderation sur une image de jeu.
+   *
+   * @param {number} gameId - Identifiant du jeu.
+   * @param {number} imageId - Identifiant de l'image.
+   * @param {string} action - Statut ou type cible.
+   * @param {string} value - Valeur cible.
+   * @returns {Promise<Object>} Image modifiee.
+   * @throws {LibraryAdminApiError} Si l'action est refusee.
+   */
+  static async updateGameImage(gameId, imageId, action, value) {
+    const requestOptions = { method: "PUT", headers: AuthApi.getAuthorizationHeaders() };
+    const response = await BackendAvailabilityGuard.fetch(
+      `/api/library/games/${encodeURIComponent(gameId)}/image/${encodeURIComponent(imageId)}/${action}/${encodeURIComponent(value)}`,
+      requestOptions
+    );
+    const data = await this.parseJsonResponse(response, "Impossible de modifier l'image de jeu.");
+    if (!response.ok) throw this.createErrorFromResponse(response, data, "Impossible de modifier l'image de jeu.", requestOptions);
+    return data;
+  }
+
+  /**
    * Charge un fichier image de moderation protege.
    *
    * @param {string} imageUrl - URL protegee de l'image de moderation.

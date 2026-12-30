@@ -125,6 +125,18 @@ class FakeWaitingValidationCountRepository:
         return self.waiting_validation_count
 
 
+class FakeWaitingGameImageRepository:
+    """Repository factice pour le compteur des images en attente."""
+
+    def __init__(self, waiting_image_count):
+        """Initialise le compteur d'images."""
+        self.waiting_image_count = waiting_image_count
+
+    def count_waiting_validation_images(self, connection):
+        """Retourne le nombre d'images configure."""
+        return self.waiting_image_count
+
+
 class FakeLogger:
     """Journal factice capturant les warnings."""
 
@@ -319,10 +331,14 @@ class GameValidationDailyNotificationTest(unittest.TestCase):
         self.assertEqual(1, repository.calls)
         self.assertEqual(1, len(sender.sent_emails))
         self.assertEqual("admin@example.com", sender.sent_emails[0]["recipient_email"])
-        self.assertEqual("Jeux en attente de validation", sender.sent_emails[0]["subject"])
+        self.assertEqual("Jeux et images en attente de validation", sender.sent_emails[0]["subject"])
         self.assertIn("3 jeu(x)", sender.sent_emails[0]["body"])
         self.assertIn(
             "https://app.example.com/bibliotheque/jeux?status=WAITING_VALIDATION",
+            sender.sent_emails[0]["body"],
+        )
+        self.assertIn(
+            "https://app.example.com/configuration/images-plateformes",
             sender.sent_emails[0]["body"],
         )
 
@@ -349,6 +365,24 @@ class GameValidationDailyNotificationTest(unittest.TestCase):
 
         self.assertEqual(0, waiting_validation_count)
         self.assertEqual([], sender.sent_emails)
+
+    def test_notify_if_waiting_game_images_exist_sends_image_count(self):
+        """Verifie qu'une image en attente declenche le mail quotidien."""
+        sender = FakePlatformMatchingEmailSender()
+        service = GameValidationDailyNotificationService(
+            DatabaseConfiguration(None, "cloudcollectionapp", "0.1"),
+            repository=FakeWaitingValidationCountRepository(0),
+            game_image_repository=FakeWaitingGameImageRepository(2),
+            engine=FakeEngine(),
+            email_sender=sender,
+            admin_notification_email="admin@example.com",
+        )
+
+        total_waiting_count = service.notify_if_waiting_games_exist()
+
+        self.assertEqual(2, total_waiting_count)
+        self.assertEqual(1, len(sender.sent_emails))
+        self.assertIn("2 image(s)", sender.sent_emails[0]["body"])
 
     def test_notify_if_waiting_games_exist_logs_warning_without_admin_email(self):
         """Verifie le warning quand aucun email admin n'est configure.
