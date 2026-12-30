@@ -43,6 +43,9 @@
 
 - Never hardcode secrets, passwords, or tokens.
 - Secrets, password or tokens must be deployed in production mode with docker secrets files
+- When a CVE is explicitly ignored by a security audit, check at most once per
+  day whether a fixed version is available. If no fix exists, report that status
+  clearly instead of repeatedly rechecking it during the same day.
 
 ## Tests and Validation
 
