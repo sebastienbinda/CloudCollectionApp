@@ -152,7 +152,9 @@ jobs:
         run: python -m pip install --upgrade pip pip-audit
 
       - name: Audit backend dependencies
-        run: python -m pip_audit -r backend/requirements.txt --strict
+        # Pillow 13.1.0, qui corrige CVE-2026-137940, n'est pas encore publie.
+        # Retirer cette exception des que la version corrigee est disponible.
+        run: python -m pip_audit -r backend/requirements.txt --strict --ignore-vuln CVE-2026-137940
 
   frontend-tests:
     name: Frontend tests

@@ -14,7 +14,8 @@
   file changes, and on every pushed Git tag.
 - Backend dependency audit runs only when backend-related files change, when
   the workflow file changes, and on every pushed Git tag. Any Python dependency
-  vulnerability reported by `pip-audit` fails the job.
+  vulnerability reported by `pip-audit` fails the job, except for the explicitly
+  documented temporary Pillow exception described below.
 - Frontend tests run only when frontend-related files change, when the workflow
   file changes, and on every pushed Git tag.
 - Frontend dependency audit runs only when frontend-related files change, when
@@ -103,7 +104,10 @@ test suite. ODS fixtures are loaded directly by import tests when needed.
 Backend dependency audit runs through `pip-audit` against
 `backend/requirements.txt`. The job uses Python `3.12`, installs `pip-audit`
 inside the CI runner, and fails for any vulnerability or audit-service failure
-because it runs with `--strict`.
+because it runs with `--strict`. The only temporary exception is
+`CVE-2026-137940` affecting Pillow `13.0.0`; it is ignored until the patched
+Pillow `13.1.0` release is available. This exception must be removed and Pillow
+updated as soon as the patched release can be installed from PyPI.
 
 Frontend tests run through `npm test` in `frontend/`, using Node.js' native test
 runner against `frontend/tests/*.test.js`.
