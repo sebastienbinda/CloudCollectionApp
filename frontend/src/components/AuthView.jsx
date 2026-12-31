@@ -66,10 +66,10 @@ function AuthView({
   );
 
   useEffect(() => {
-    if (isRequestedUserAlreadyConnected) {
+    if (!isSubmitting && isRequestedUserAlreadyConnected) {
       onOpenAbout();
     }
-  }, [isRequestedUserAlreadyConnected, onOpenAbout]);
+  }, [isRequestedUserAlreadyConnected, isSubmitting, onOpenAbout]);
 
   /**
    * Soumet les identifiants au backend et stocke le token retourne.
@@ -244,7 +244,7 @@ function AuthView({
     activeNavigationKey: "login",
   };
 
-  if (isRequestedUserAlreadyConnected) {
+  if (!isSubmitting && isRequestedUserAlreadyConnected) {
     return (
       <PageLayout
         shellClassName="container authContainer"
@@ -266,7 +266,7 @@ function AuthView({
     );
   }
 
-  if (isAuthenticated) {
+  if (!isSubmitting && isAuthenticated) {
     const requestedAccountText = requestedLoginEmail
       ? `Le lien concerne le compte ${requestedLoginEmail}.`
       : "Vous pouvez fermer la session courante pour utiliser un autre compte.";
