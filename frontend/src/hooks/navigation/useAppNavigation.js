@@ -401,7 +401,6 @@ function useAppNavigation(options) {
       openView("collectionOnboarding", "/collection/import");
     },
     openPlatform,
-    openLibraryGamePlatform,
     openGameDetail,
     openGameDuplicateAdmin,
     openLibraryPlatformDetail,
