@@ -865,7 +865,7 @@ Supported query parameters:
   are normalized to `WAITING_VALIDATION` and `ACCEPTED`;
 - `platform`: optional platform name filter;
 - `page`: zero-based page index, default `0`;
-- `size`: page size, default `500`, maximum `500`;
+- `size`: page size, default `50`, maximum `50`;
 - `sort`: repeatable `column,direction` rule.
 
 Allowed sort columns are `creation_date`, `platform`, `status` and `type`.
@@ -890,7 +890,7 @@ Response:
   ],
   "page": {
     "page": 0,
-    "size": 500,
+    "size": 50,
     "totalElements": 1,
     "totalPages": 1
   }
@@ -936,10 +936,18 @@ Access and error status:
 
 ### Game Image Moderation
 
-`GET /api/library/games/images` uses the same pagination, status and sort
-parameters as platform image moderation and returns the game name, proposer,
+`GET /api/library/games/images` supports the following query parameters:
+
+- `status`: optional status filter;
+- `game`: optional exact game name filter;
+- `page`: zero-based page index, default `0`;
+- `size`: page size, default `50`, maximum `50`.
+
+It returns the game name, proposer,
 status, type, category, public image URL and a `storage_summary` object with
-`total_images` and `total_size_bytes` for all game images. `PUT
+`total_images` and `total_size_bytes` for all game images, as well as a `page`
+object containing the current page, page size, total number of elements and
+total number of pages. `PUT
 /api/library/games/<game_id>/image/<image_id>/status/<status>` accepts `accepted`
 or `refused`; refusal deletes the row and stored file. Accepting an image
 requires this JSON body:
