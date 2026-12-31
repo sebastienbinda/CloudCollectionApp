@@ -1,6 +1,7 @@
 /* Projet : CloudCollectionApp | Date : 2026-12-30 | Auteurs : OpenAI ChatGPT, Codex, Binda Sébastien | Licence : Apache 2.0 */
 import { useState } from "react";
 import ProgressBar from "./ProgressBar";
+import ListPagination from "./ListPagination";
 
 const GAME_IMAGE_CATEGORIES = [
   ["BOX_COVER", "Boite & Jaquette"],
@@ -114,6 +115,20 @@ function GameImageModerationSection({ moderation }) {
           })}
         </tbody></table>
       ) : null}
+      <ListPagination
+        pagination={{
+          page: moderation.pageInfo?.page,
+          size: moderation.pageInfo?.size,
+          totalElements: moderation.pageInfo?.totalElements,
+          totalPages: moderation.pageInfo?.totalPages,
+          sizeOptions: moderation.pageSizeOptions,
+          isLoading: moderation.isLoading,
+          onPageChange: moderation.setPage,
+          onSizeChange: moderation.setSize,
+        }}
+        rowCount={moderation.images.length}
+        ariaLabel="Pagination des images de jeux"
+      />
       {validationImages ? (
         <GameValidationDialog
           imageCount={validationImages.length}
