@@ -57,7 +57,7 @@ class GameImageController:
 
     def list_images(self):
         """Liste les images pour la moderation."""
-        return jsonify(self.service_factory().list_moderation_images(request.args.get("status")))
+        return jsonify(self.service_factory().list_moderation_images(request.args))
 
     def get_image(self, game_id: int, image_id: int):
         """Retourne une image acceptee."""

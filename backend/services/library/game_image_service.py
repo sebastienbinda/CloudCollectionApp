@@ -11,6 +11,7 @@ from pathlib import Path
 import re
 import unicodedata
 from typing import Any, Sequence
+from math import ceil
 
 from sqlalchemy import create_engine
 from sqlalchemy.engine import Engine
@@ -20,6 +21,7 @@ from services.database.database_configuration import DatabaseConfiguration
 from services.database.game_image_repository import SqlAlchemyGameImageRepository
 from services.database.user_repository import SqlAlchemyUserRepository
 from .game_image_category import GameImageCategory
+from .game_image_moderation_query import GameImageModerationQueryParser
 from .image_metadata_sanitizer import ImageMetadataSanitizer
 from .platform_image_configuration import PlatformImageConfiguration
 from .platform_image_storage_guard import (
@@ -144,13 +146,28 @@ class GameImageService:
             image = self.repository.find_image(connection, game_id, image_id)
         return self._file(image, "Image de jeu introuvable.")
 
-    def list_moderation_images(self, status: str | None = None) -> dict[str, Any]:
-        """Liste les images de jeux a moderer."""
+    def list_moderation_images(self, query_parameters=None) -> dict[str, Any]:
+        """Liste une page d'images de jeux a moderer."""
+        raw_query = {"status": query_parameters} if isinstance(query_parameters, str) else (query_parameters or {})
+        criteria = GameImageModerationQueryParser().parse(raw_query)
         with self.engine.connect() as connection:
-            rows = self.repository.list_moderation_images(connection, status)
+            total_elements = self.repository.count_moderation_images(connection, criteria.status, criteria.game)
+            if not isinstance(total_elements, int):
+                total_elements = 0
+            rows = self.repository.list_moderation_images(
+                connection, criteria.status, criteria.page_request, criteria.game
+            )
+            game_options = self.repository.list_moderation_game_names(connection, criteria.status)
             storage_summary = self.repository.get_global_storage_summary(connection)
         return {
             "images": [self._moderation_payload(row) for row in rows],
+            "game_options": game_options if isinstance(game_options, list) else [],
+            "page": {
+                "page": criteria.page_request.page,
+                "size": criteria.page_request.size,
+                "totalElements": total_elements,
+                "totalPages": ceil(total_elements / criteria.page_request.size) if total_elements else 0,
+            },
             "storage_summary": {
                 "total_images": int(storage_summary.get("total_images") or 0),
                 "total_size_bytes": int(storage_summary.get("total_size_bytes") or 0),

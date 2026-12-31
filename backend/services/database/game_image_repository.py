@@ -12,6 +12,7 @@ from sqlalchemy import text
 from sqlalchemy.engine import Connection
 
 
+
 class SqlAlchemyGameImageRepository:
     """Persiste les images rattachees aux jeux globaux."""
 
@@ -124,13 +125,38 @@ class SqlAlchemyGameImageRepository:
         ), {"game_id": game_id, "image_id": image_id}).mappings().first()
         return None if row is None else dict(row)
 
-    def list_moderation_images(self, connection: Connection, status: str | None = None) -> list[dict[str, Any]]:
-        """Liste les images avec les informations utiles a l'administration."""
+    def count_moderation_images(self, connection: Connection, status: str | None = None,
+                                game: str = "") -> int:
+        """Compte les images correspondant aux filtres de moderation."""
+        where, parameters = self._moderation_where(status, game)
+        return int(connection.execute(text(
+            f'SELECT COUNT(*) FROM "{self.schema_name}".t_game_image image '
+            f'JOIN "{self.schema_name}".t_game game ON game.id = image.game_id {where}'
+        ), parameters).scalar_one())
+
+    def list_moderation_game_names(self, connection: Connection, status: str | None = None) -> list[str]:
+        """Liste les jeux disponibles dans le filtre de moderation."""
         where = "WHERE 1 = 1"
         parameters: dict[str, Any] = {}
         if status:
             where += " AND image.status = :status"
             parameters["status"] = status
+        rows = connection.execute(text(
+            f'SELECT DISTINCT game.name FROM "{self.schema_name}".t_game_image image '
+            f'JOIN "{self.schema_name}".t_game game ON game.id = image.game_id {where} '
+            'ORDER BY game.name'
+        ), parameters).scalars().all()
+        return [str(name) for name in rows if name]
+
+    def list_moderation_images(self, connection: Connection, status: str | None = None,
+                               page_request: Any | None = None,
+                               game: str = "") -> list[dict[str, Any]]:
+        """Liste les images avec les informations utiles a l'administration."""
+        where, parameters = self._moderation_where(status, game)
+        pagination = ""
+        if page_request is not None:
+            pagination = " LIMIT :limit OFFSET :offset"
+            parameters.update({"limit": page_request.size, "offset": page_request.offset})
         rows = connection.execute(text(
             f'SELECT image.id, image.game_id, game.name AS game_name, image.path, image.file_size_bytes, '
             f'image.type, image.status, image.category, image.user_id, app_user.email AS user_email, image.creation_date '
@@ -138,8 +164,20 @@ class SqlAlchemyGameImageRepository:
             f'JOIN "{self.schema_name}".t_game game ON game.id = image.game_id '
             f'JOIN "{self.schema_name}".t_user app_user ON app_user.id = image.user_id {where} '
             'ORDER BY image.creation_date DESC, image.id DESC'
+            f'{pagination}'
         ), parameters).mappings().all()
         return [dict(row) for row in rows]
+
+    def _moderation_where(self, status: str | None, game: str) -> tuple[str, dict[str, Any]]:
+        where = "WHERE 1 = 1"
+        parameters: dict[str, Any] = {}
+        if status:
+            where += " AND image.status = :status"
+            parameters["status"] = status
+        if game:
+            where += " AND game.name = :game"
+            parameters["game"] = game
+        return where, parameters
 
     def update_status(self, connection: Connection, game_id: int, image_id: int, status: str,
                       category: str | None = None) -> dict[str, Any] | None:

@@ -17,7 +17,7 @@ import LibraryAdminApi from "../../services/LibraryAdminApi";
 
 const DEFAULT_PAGE = {
   page: 0,
-  size: 10,
+  size: 50,
   totalElements: 0,
   totalPages: 0,
 };

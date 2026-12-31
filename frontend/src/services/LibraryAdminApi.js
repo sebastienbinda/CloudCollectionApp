@@ -73,9 +73,14 @@ class LibraryAdminApi {
    * @throws {LibraryAdminApiError} Si la lecture est refusee.
    */
   static async listGameImages(criteria = {}) {
-    const status = criteria.status ? `?status=${encodeURIComponent(criteria.status)}` : "";
+    const parameters = new URLSearchParams();
+    parameters.set("page", String(criteria.page || 0));
+    parameters.set("size", String(criteria.size || 50));
+    if (criteria.status) parameters.set("status", criteria.status);
+    if (criteria.game) parameters.set("game", criteria.game);
+    const query = `?${parameters.toString()}`;
     const requestOptions = { method: "GET", headers: AuthApi.getAuthorizationHeaders() };
-    const response = await BackendAvailabilityGuard.fetch(`/api/library/games/images${status}`, requestOptions);
+    const response = await BackendAvailabilityGuard.fetch(`/api/library/games/images${query}`, requestOptions);
     const data = await this.parseJsonResponse(response, "Impossible de charger les images de jeux.");
     if (!response.ok) throw this.createErrorFromResponse(response, data, "Impossible de charger les images de jeux.", requestOptions);
     return data;
@@ -483,7 +488,7 @@ class LibraryAdminApi {
   static buildPlatformImagesUrl(criteria = {}) {
     const parameters = new URLSearchParams();
     parameters.set("page", String(criteria.page || 0));
-    parameters.set("size", String(criteria.size || 10));
+    parameters.set("size", String(criteria.size || 50));
     if (criteria.status) {
       parameters.set("status", criteria.status);
     }

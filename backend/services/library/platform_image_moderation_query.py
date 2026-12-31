@@ -42,8 +42,8 @@ class PlatformImageModerationQueryParser:
         "accepted": "ACCEPTED",
     }
     DEFAULT_PAGE = 0
-    DEFAULT_SIZE = 500
-    MAX_SIZE = 500
+    DEFAULT_SIZE = 50
+    MAX_SIZE = 50
     DEFAULT_SORT_RULE = LibrarySortRule("creation_date", "desc")
     ALLOWED_SORT_COLUMNS = {"creation_date", "platform", "status", "type"}
 
