@@ -31,6 +31,22 @@ ghcr.io/sebastienbinda/cloudcollectionapp/age-secrets:latest
 The backend and frontend image versions come from the release tag. The age
 utility image is published as `latest`.
 
+### Frontend browser cache invalidation
+
+The frontend Nginx configuration applies a cache policy designed for versioned
+Vite builds:
+
+- `/index.html` is sent with `Cache-Control: no-cache, no-store,
+  must-revalidate`, so the browser revalidates the application entry point on
+  every navigation and discovers the latest release;
+- files under `/assets/` are generated with content hashes by Vite and are sent
+  with a one-year `immutable` cache policy. A new build produces new asset
+  names, so these cached files cannot hide a newer application version.
+
+This policy applies when the new frontend container is deployed. An already
+open tab is updated on its next full navigation or reload; the application does
+not forcibly interrupt an active user session.
+
 ## Deployment Environment Directory
 
 Production startup should use an external environment directory passed with
