@@ -79,12 +79,42 @@ class GameMatchingServiceTest(unittest.TestCase):
 
         result = strict_service.evaluate_existing_game(
             game,
-            {("playstation 2", "burnout 3 : takedown"): 107},
-            {"playstation 2": [("burnout 3 : takedown", 107)]},
+            {("playstation 2", "burnout 3 takedown"): 107},
+            {"playstation 2": [("burnout 3 takedown", 107)]},
         )
 
         self.assertEqual(107, result.existing_game_id)
         self.assertIsNone(result.best_candidate)
+
+    def test_find_existing_game_id_rejects_numbered_sequel_when_colon_differs(self):
+        """Verifie qu'une ponctuation differente ne desactive pas la regle numerique.
+
+        Args:
+            Aucun.
+
+        Returns:
+            None: Les assertions valident le refus du rattachement au premier episode.
+        """
+
+        game = CollectionImportGame(
+            "Dragon Ball Z Super Butōden 2",
+            "Super Nintendo",
+            None,
+            None,
+        )
+        existing_game_ids = {
+            ("super nintendo", "dragon ball z : super butoden"): 5420,
+        }
+
+        result = self.service.evaluate_existing_game(
+            game,
+            existing_game_ids,
+            self.service.build_platform_index(existing_game_ids),
+        )
+
+        self.assertIsNone(result.existing_game_id)
+        self.assertEqual(0, result.best_candidate.score)
+        self.assertEqual("numeric_suffix_extension", result.best_candidate.rule)
 
     def test_find_existing_game_id_accepts_unique_high_score_on_same_platform(self):
         """Verifie le rattachement par score eleve et unique sur la meme plateforme.

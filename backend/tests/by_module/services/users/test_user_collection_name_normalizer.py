@@ -130,12 +130,31 @@ class UserCollectionNameNormalizerTest(unittest.TestCase):
         """
 
         self.assertEqual(
-            "burnout 3 : takedown",
+            "burnout 3 takedown",
             self.normalizer.game_comparison_key("Burnout 3\xa0: Takedown"),
         )
         self.assertEqual(
             self.normalizer.game_comparison_key("Burnout 3 : Takedown"),
             self.normalizer.game_comparison_key("burnout 3:takedown"),
+        )
+
+    def test_game_comparison_key_ignores_optional_colon_separator(self):
+        """Verifie que le deux-points ne change pas la cle fonctionnelle.
+
+        Args:
+            Aucun.
+
+        Returns:
+            None: Les assertions valident l'equivalence des titres ponctues.
+        """
+
+        self.assertEqual(
+            "dragon ball z super butoden",
+            self.normalizer.game_comparison_key("Dragon Ball Z : Super Butōden"),
+        )
+        self.assertEqual(
+            self.normalizer.game_comparison_key("Dragon Ball Z Super Butōden"),
+            self.normalizer.game_comparison_key("Dragon Ball Z : Super Butōden"),
         )
 
 
