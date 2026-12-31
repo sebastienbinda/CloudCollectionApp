@@ -327,7 +327,7 @@ class UserCollectionImportPlatformMatchingRepositoryTest(unittest.TestCase):
         )
         repository.game_repository = SimpleNamespace(
             load_references_by_key=lambda connection: {
-                ("playstation 2", "burnout 3 : takedown"): (
+                ("playstation 2", "burnout 3 takedown"): (
                     107,
                     "Burnout 3 : Takedown",
                     None,

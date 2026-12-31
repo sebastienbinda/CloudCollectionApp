@@ -11,6 +11,7 @@
 #
 # Description : normalisation des noms de collection utilisateur.
 
+import re
 import unicodedata
 from typing import Any, Optional
 
@@ -98,6 +99,7 @@ class UserCollectionNameNormalizer:
         if stored_value is None:
             return None
         decomposed_value = unicodedata.normalize("NFD", stored_value.lower())
+        decomposed_value = re.sub(r"\s*:\s*", " ", decomposed_value)
         return "".join(
             character
             for character in decomposed_value
