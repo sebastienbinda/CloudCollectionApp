@@ -71,7 +71,9 @@ function useLibraryPlatformDetailPage(options) {
       setPlatformImageUploadError("");
       setPlatformImageUploadMessage("");
       await LibraryApi.uploadPlatformImage(options.platformId, imageFile);
-      setPlatformImageUploadMessage("Image envoyee. Elle sera visible apres validation.");
+      setPlatformImageUploadMessage(
+        "Upload terminé en succès. Vos images seront visibles après validation par un administrateur."
+      );
       const data = await LibraryApi.fetchPlatform(options.platformId);
       setPlatformDetail(data.platform || null);
       setImageCacheVersion(Date.now());
