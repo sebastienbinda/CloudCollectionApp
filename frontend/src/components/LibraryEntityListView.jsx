@@ -163,7 +163,7 @@ function LibraryEntityListView({
               >
                 <option value="">Toutes les plateformes</option>
                 {listState.platformFilter.options.map((platform) => (
-                  <option key={platform.id || platform.name} value={platform.name}>
+                  <option key={platform.id || platform.name} value={platform.id}>
                     {platform.name}
                   </option>
                 ))}

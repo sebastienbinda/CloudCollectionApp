@@ -42,6 +42,17 @@ class AppRouting {
   }
 
   /**
+   * Lit le nom de plateforme du filtre de la liste publique des jeux.
+   *
+   * @param {void} Aucun - Utilise `window.location.search`.
+   * @returns {string} Nom de plateforme issu du parametre `platform`, ou chaine vide.
+   */
+  static getLibraryGamePlatformIdFromUrl() {
+    const params = new URLSearchParams(window.location.search);
+    return params.get("platform_id") || "";
+  }
+
+  /**
    * Lit l'identifiant de jeu present dans l'URL courante.
    *
    * @param {void} Aucun - Utilise `window.location.pathname`.

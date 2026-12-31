@@ -170,6 +170,8 @@ function useCloudCollectionViewModel() {
     authenticatedProfile: session.authenticatedProfile,
     canManageGameValidation: session.actionPermissions.canManageGameValidation,
     onGameValidationSummaryRefresh: gameValidationSummary.reloadGameValidationSummary,
+    selectedPlatform: navigation.selectedLibraryGamePlatformId,
+    onPlatformChange: navigation.openLibraryGamePlatform,
   });
   const adminLibraryCsvImportAction = useAdminLibraryCsvImportAction();
   const libraryResetAction = useLibraryResetAction({

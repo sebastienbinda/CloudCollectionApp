@@ -443,6 +443,10 @@ class SqlAlchemyGameRepository:
                 ":plain_characters), ' ', '') = :platform_key"
             )
 
+        if criteria.platform_id is not None:
+            parameters["platform_id"] = criteria.platform_id
+            filters.append("platform.id = :platform_id")
+
         if criteria.duplicate_flag is not None:
             parameters["duplicate_flag"] = criteria.duplicate_flag
             filters.append("game.duplicate_flag = :duplicate_flag")

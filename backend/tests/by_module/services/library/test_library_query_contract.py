@@ -156,6 +156,13 @@ class LibraryQueryParserTest(unittest.TestCase):
         self.assertEqual("Méga Drive", criteria.platform)
         self.assertEqual("mega drive", criteria.normalized_platform)
 
+    def test_parse_accepts_platform_id_for_games(self):
+        """Verifie le parsing de l'identifiant de plateforme des jeux."""
+
+        criteria = self.parser.parse("games", {"platform_id": "42"})
+
+        self.assertEqual(42, criteria.platform_id)
+
     def test_parse_accepts_duplicate_flag_filter(self):
         """Verifie le parsing du filtre de jeux signales comme doublons.
 

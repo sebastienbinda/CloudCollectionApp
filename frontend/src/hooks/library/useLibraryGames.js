@@ -71,11 +71,15 @@ function useLibraryGames(options = {}) {
   );
   const [selectedDuplicateFlag, setSelectedDuplicateFlag] = useState("");
   const [selectedValidationStatus, setSelectedValidationStatus] = useState("");
-  const gamePlatformFilter = useLibraryGamePlatformFilter({ enabled });
+  const gamePlatformFilter = useLibraryGamePlatformFilter({
+    enabled,
+    initialPlatform: options.selectedPlatform,
+    onChange: options.onPlatformChange,
+  });
   const extraCriteria = useMemo(
     () => ({
       duplicate_flag: canFilterDuplicateFlag ? selectedDuplicateFlag : "",
-      platform: gamePlatformFilter.selectedPlatform,
+      platform_id: gamePlatformFilter.selectedPlatform,
       status: canManageGameValidation ? selectedValidationStatus : "",
     }),
     [

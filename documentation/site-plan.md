@@ -31,7 +31,9 @@
   global reference Library, including platform aliases, usage regions and
   accepted platform images.
 - `/bibliotheque/studios`: public paginated studio reference list.
-- `/bibliotheque/jeux`: public paginated game reference list.
+- `/bibliotheque/jeux`: public paginated game reference list. It may include
+  `?platform_id=<platform_id>` to preserve the selected platform in a
+  shareable link.
   Authenticated administrators get an additional filter for games reported or
   not reported as duplicates, a validation status column and filter, and bulk
   validation/refusal actions for waiting games. Non-administrators must not see

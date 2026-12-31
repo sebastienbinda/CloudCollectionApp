@@ -356,6 +356,10 @@ List endpoints support these query parameters:
 - `name`: optional name filter, matched without case or accent sensitivity;
 - `platform`: optional filter for `/api/library/games`, matched exactly after
   removing case, accents and spaces;
+- `platform_id`: optional positive platform identifier filter for
+  `/api/library/games`; when provided, games are matched directly against the
+  platform reference identifier. This is the preferred stable filter for
+  shareable links;
 - `duplicate_flag`: optional `true` or `false` filter for `/api/library/games`;
 - `status`: optional `WAITING_VALIDATION` or `ACCEPTED` filter for
   `/api/library/games`, honored only for an `ADMIN` Bearer;
