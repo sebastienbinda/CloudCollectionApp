@@ -29,6 +29,9 @@ function useAppNavigation(options) {
   const [selectedPlatform, setSelectedPlatform] = useState(() =>
     AppRouting.getPlatformIdFromUrl()
   );
+  const [selectedLibraryGamePlatformId, setSelectedLibraryGamePlatformId] = useState(() =>
+    AppRouting.getLibraryGamePlatformIdFromUrl()
+  );
   const [selectedLibraryPlatformId, setSelectedLibraryPlatformId] = useState(() =>
     AppRouting.getLibraryPlatformDetailIdFromUrl()
   );
@@ -44,6 +47,14 @@ function useAppNavigation(options) {
     const url = new URL(window.location.href);
     url.pathname = "/collection";
     url.searchParams.delete("platform");
+    if (platformId) url.searchParams.set("platform_id", platformId);
+    else url.searchParams.delete("platform_id");
+    window.history.pushState({}, "", `${url.pathname}${url.search}${url.hash}`);
+  };
+
+  const updateLibraryGamePlatformUrl = (platformId) => {
+    const url = new URL(window.location.href);
+    url.pathname = "/bibliotheque/jeux";
     if (platformId) url.searchParams.set("platform_id", platformId);
     else url.searchParams.delete("platform_id");
     window.history.pushState({}, "", `${url.pathname}${url.search}${url.hash}`);
@@ -233,6 +244,9 @@ function useAppNavigation(options) {
       if (mappedView) {
         setSelectedGameId("");
         setSelectedLibraryPlatformId("");
+        if (mappedView === "libraryGames") {
+          setSelectedLibraryGamePlatformId(AppRouting.getLibraryGamePlatformIdFromUrl());
+        }
         setCurrentView(mappedView);
         return;
       }
@@ -316,6 +330,7 @@ function useAppNavigation(options) {
     setCurrentView,
     selectedPlatform,
     setSelectedPlatform,
+    selectedLibraryGamePlatformId,
     selectedLibraryPlatformId,
     selectedGameId,
     selectedGameRegion,
@@ -341,7 +356,15 @@ function useAppNavigation(options) {
     openLibrary: () => openView("library", "/bibliotheque"),
     openLibraryPlatforms: () => openView("libraryPlatforms", "/bibliotheque/plateformes"),
     openLibraryStudios: () => openView("libraryStudios", "/bibliotheque/studios"),
-    openLibraryGames: () => openView("libraryGames", "/bibliotheque/jeux"),
+    openLibraryGames: () => {
+      setSelectedLibraryGamePlatformId("");
+      openView("libraryGames", "/bibliotheque/jeux");
+    },
+    openLibraryGamePlatform: (platformId) => {
+      const normalizedPlatformId = String(platformId || "");
+      setSelectedLibraryGamePlatformId(normalizedPlatformId);
+      updateLibraryGamePlatformUrl(normalizedPlatformId);
+    },
     openWishlist: () => {
       if (!options.canViewWishlist) {
         openGuestFallback();
@@ -378,6 +401,7 @@ function useAppNavigation(options) {
       openView("collectionOnboarding", "/collection/import");
     },
     openPlatform,
+    openLibraryGamePlatform,
     openGameDetail,
     openGameDuplicateAdmin,
     openLibraryPlatformDetail,

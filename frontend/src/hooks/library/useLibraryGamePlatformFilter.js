@@ -27,13 +27,15 @@ const PLATFORM_PAGE_SIZE = 500;
 function useLibraryGamePlatformFilter(options = {}) {
   const enabled = options.enabled !== false;
   const [platformOptions, setPlatformOptions] = useState([]);
-  const [selectedPlatform, setSelectedPlatform] = useState("");
+  const [selectedPlatform, setSelectedPlatform] = useState(options.initialPlatform || "");
   const [isLoadingPlatforms, setIsLoadingPlatforms] = useState(false);
+  const [hasLoadedPlatforms, setHasLoadedPlatforms] = useState(false);
   const [platformError, setPlatformError] = useState("");
 
   useEffect(() => {
     if (!enabled) {
       setPlatformOptions([]);
+      setHasLoadedPlatforms(false);
       return;
     }
 
@@ -49,10 +51,12 @@ function useLibraryGamePlatformFilter(options = {}) {
         });
         if (isMounted) {
           setPlatformOptions(filterPlatformsWithGames(data.platforms));
+          setHasLoadedPlatforms(true);
         }
       } catch (caughtError) {
         if (isMounted) {
           setPlatformOptions([]);
+          setHasLoadedPlatforms(true);
           setPlatformError(caughtError.message || "Impossible de charger les plateformes.");
         }
       } finally {
@@ -71,15 +75,22 @@ function useLibraryGamePlatformFilter(options = {}) {
   useEffect(() => {
     if (
       selectedPlatform &&
-      !platformOptions.some((platform) => platform.name === selectedPlatform)
+      hasLoadedPlatforms &&
+      !platformOptions.some((platform) => String(platform.id) === String(selectedPlatform))
     ) {
       setSelectedPlatform("");
+      options.onChange?.("");
     }
-  }, [platformOptions, selectedPlatform]);
+  }, [hasLoadedPlatforms, options.onChange, platformOptions, selectedPlatform]);
 
   const handlePlatformChange = useCallback((platformName) => {
     setSelectedPlatform(platformName);
-  }, []);
+    options.onChange?.(platformName);
+  }, [options.onChange]);
+
+  useEffect(() => {
+    setSelectedPlatform(options.initialPlatform || "");
+  }, [options.initialPlatform]);
 
   return {
     selectedPlatform,

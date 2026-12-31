@@ -100,6 +100,7 @@ class LibraryQueryCriteria:
         normalized_name (str): Filtre `name` sans casse ni accents.
         platform (str): Filtre `platform` brut nettoye.
         normalized_platform (str): Filtre `platform` sans casse ni accents.
+        platform_id (int | None): Identifiant exact de plateforme pour les jeux.
         duplicate_flag (bool | None): Filtre optionnel des jeux signales doublons.
         status (str): Filtre optionnel admin du statut de validation des jeux.
         current_user_id (int | None): Utilisateur connecte optionnel pour enrichir les jeux.
@@ -117,6 +118,7 @@ class LibraryQueryCriteria:
     current_user_id: int | None
     requester_profile: str
     sort_rules: tuple[LibrarySortRule, ...]
+    platform_id: int | None = None
 
     @property
     def include_waiting_validation_games(self) -> bool:
@@ -218,6 +220,11 @@ class LibraryQueryParser:
             normalized_platform=self._parse_normalized_name(
                 self._get_first_value(query_parameters, "platform")
             ),
+            platform_id=(
+                self._parse_platform_id(self._get_first_value(query_parameters, "platform_id"))
+                if entity_name == "games"
+                else None
+            ),
             duplicate_flag=self._parse_duplicate_flag(
                 self._get_first_value(query_parameters, "duplicate_flag")
             ),
@@ -231,6 +238,19 @@ class LibraryQueryParser:
                 )
             ),
         )
+
+    def _parse_platform_id(self, value: Any) -> int | None:
+        """Parse un identifiant de plateforme positif.
+
+        Args:
+            value (Any): Valeur brute du parametre `platform_id`.
+
+        Returns:
+            int | None: Identifiant positif ou absence de filtre.
+        """
+
+        parsed_value = self._parse_positive_integer(value)
+        return parsed_value if parsed_value and parsed_value > 0 else None
 
     def _parse_page(self, value: Any) -> int:
         """Parse le numero de page.

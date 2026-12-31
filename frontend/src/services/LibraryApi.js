@@ -255,6 +255,10 @@ class LibraryApi {
     if (platform) {
       query.set("platform", platform);
     }
+    const platformId = String(criteria.platform_id || "").trim();
+    if (platformId) {
+      query.set("platform_id", platformId);
+    }
     const duplicateFlag = criteria.duplicate_flag === false
       ? "false"
       : String(criteria.duplicate_flag || "").trim();

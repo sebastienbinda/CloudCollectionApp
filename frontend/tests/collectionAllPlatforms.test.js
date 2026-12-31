@@ -11,6 +11,8 @@ import { beforeEach, test } from "node:test";
 import AuthApi from "../src/services/AuthApi.js";
 import BackendAvailabilityGuard from "../src/services/BackendAvailabilityGuard.js";
 import VideoGamesApi from "../src/services/VideoGamesApi.js";
+import AppRouting from "../src/appRouting.js";
+import LibraryApi from "../src/services/LibraryApi.js";
 
 class MemoryStorage {
   /** Initialise un stockage navigateur en memoire. */
@@ -57,6 +59,19 @@ test("charge les jeux toutes plateformes sans parametre platform_id", async () =
 
   assert.equal(receivedUrl, "/collections/videogames/games/search?wishlist=false&sort=name%2Casc");
   assert.equal(receivedUrl.includes("platform_id"), false);
+});
+
+test("lit la plateforme de la liste Bibliotheque depuis l'URL partageable", () => {
+  window.location = { search: "?platform_id=42" };
+
+  assert.equal(AppRouting.getLibraryGamePlatformIdFromUrl(), "42");
+});
+
+test("envoie l'identifiant de plateforme a la liste Bibliotheque", () => {
+  assert.equal(
+    LibraryApi.buildListUrl("/api/library/games", { platform_id: 42 }),
+    "/api/library/games?platform_id=42"
+  );
 });
 
 test("expose une entree collection globale dans les listes de plateformes", () => {

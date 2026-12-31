@@ -269,6 +269,25 @@ class GameRepositoryTest(unittest.TestCase):
         sql, _parameters = connection.executed_statements[0]
         self.assertIn("game.status", sql)
 
+    def test_list_public_library_games_filters_by_platform_id(self):
+        """Verifie que la liste Bibliotheque filtre par identifiant de plateforme."""
+
+        connection = FakeConnection()
+        connection.mapping_results = [[]]
+        repository = SqlAlchemyGameRepository(
+            "collection",
+            UserCollectionNameNormalizer(),
+        )
+
+        repository.list_public_library_games(
+            connection,
+            _library_criteria(platform_id=42),
+        )
+
+        sql, parameters = connection.executed_statements[0]
+        self.assertIn("platform.id = :platform_id", sql)
+        self.assertEqual(42, parameters["platform_id"])
+
     def test_list_public_library_games_filters_waiting_validation_by_default(self):
         """Verifie que la liste publique masque les jeux en attente.
 
@@ -574,7 +593,7 @@ class GameRepositoryTest(unittest.TestCase):
         )
 
 
-def _library_criteria(requester_profile="PUBLIC", status=""):
+def _library_criteria(requester_profile="PUBLIC", status="", platform_id=None):
     """Construit des criteres Bibliotheque minimaux pour les tests repository.
 
     Args:
@@ -602,6 +621,7 @@ def _library_criteria(requester_profile="PUBLIC", status=""):
         current_user_id=None,
         requester_profile=requester_profile,
         sort_rules=(LibrarySortRule("name", "asc"),),
+        platform_id=platform_id,
     )
 
 
