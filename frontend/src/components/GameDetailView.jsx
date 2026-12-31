@@ -19,6 +19,7 @@ import { buildGameMarketplaceSearchLinks } from "../gameMarketplaceSearchLinks";
 import TableColumnFormatService from "../services/TableColumnFormatService.jsx";
 import LibraryApi from "../services/LibraryApi";
 import ImagePrivacyNotice from "./ImagePrivacyNotice";
+import ImageUploadStatusDialog from "./ImageUploadStatusDialog";
 import { getImageUploadErrorMessage } from "../services/imageUploadFormat";
 import PageLayout from "./PageLayout";
 import ProgressBar from "./ProgressBar";
@@ -80,6 +81,7 @@ function GameDetailView({
   const [imageUploadMessage, setImageUploadMessage] = useState("");
   const [imageUploadError, setImageUploadError] = useState("");
   const [isUploadingImage, setIsUploadingImage] = useState(false);
+  const [isImageUploadStatusDialogOpen, setIsImageUploadStatusDialogOpen] = useState(false);
   const [deletingImageId, setDeletingImageId] = useState(null);
   const [imageDeleteError, setImageDeleteError] = useState("");
   const [isImagePrivacyDialogOpen, setIsImagePrivacyDialogOpen] = useState(false);
@@ -99,10 +101,13 @@ function GameDetailView({
     if (!files.length || !game?.id) return;
     try {
       setIsUploadingImage(true);
+      setIsImageUploadStatusDialogOpen(true);
       setImageUploadError("");
       setImageUploadMessage("");
       await LibraryApi.uploadGameImages(game.id, files);
-      setImageUploadMessage(`${files.length} image${files.length > 1 ? "s" : ""} envoyee${files.length > 1 ? "s" : ""} pour validation administrateur.`);
+      setImageUploadMessage(
+        "Upload terminé en succès. Vos images seront visibles après validation par un administrateur."
+      );
     } catch (error) {
       setImageUploadError(
         getImageUploadErrorMessage(error, "Impossible d'envoyer l'image du jeu.")
@@ -264,6 +269,13 @@ function GameDetailView({
           )}
           {canUploadGameImage ? (
             <section className="gameImageUploadSection" aria-label="Proposer une image">
+              <ImageUploadStatusDialog
+                isOpen={isImageUploadStatusDialogOpen}
+                isUploading={isUploadingImage}
+                successMessage={imageUploadMessage}
+                errorMessage={imageUploadError}
+                onClose={() => setIsImageUploadStatusDialogOpen(false)}
+              />
               <ImagePrivacyNotice
                 isOpen={isImagePrivacyDialogOpen}
                 onCancel={() => setIsImagePrivacyDialogOpen(false)}
@@ -279,8 +291,6 @@ function GameDetailView({
                 <span>{isUploadingImage ? "Envoi en cours..." : "Proposer des images"}</span>
               </button>
               <input ref={imageInputRef} className="gameImageFileInput" id="game-image-upload" type="file" multiple accept="image/jpeg,image/png,image/webp,image/gif,image/heic,image/heif,.heic,.heif" onChange={uploadGameImage} disabled={isUploadingImage} />
-              {imageUploadMessage ? <p className="success">{imageUploadMessage}</p> : null}
-              {imageUploadError ? <p className="error">{imageUploadError}</p> : null}
             </section>
           ) : null}
           <dl className="gameDetailGrid">

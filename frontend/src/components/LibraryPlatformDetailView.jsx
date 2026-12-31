@@ -17,6 +17,7 @@ import { useRef, useState } from "react";
 import { formatCellValue } from "../collectionUtils";
 import LibraryApi from "../services/LibraryApi";
 import ImagePrivacyNotice from "./ImagePrivacyNotice";
+import ImageUploadStatusDialog from "./ImageUploadStatusDialog";
 import PageLayout from "./PageLayout";
 import ProgressBar from "./ProgressBar";
 
@@ -59,6 +60,7 @@ function LibraryPlatformDetailView({
   const canUploadImage = isAuthenticated && !["ADMIN", "GUEST"].includes(normalizedProfile);
   const imageInputRef = useRef(null);
   const [isImagePrivacyDialogOpen, setIsImagePrivacyDialogOpen] = useState(false);
+  const [isImageUploadStatusDialogOpen, setIsImageUploadStatusDialogOpen] = useState(false);
 
   return (
     <PageLayout
@@ -165,6 +167,13 @@ function LibraryPlatformDetailView({
               className="platformImageUploadForm"
               onSubmit={(event) => event.preventDefault()}
             >
+              <ImageUploadStatusDialog
+                isOpen={isImageUploadStatusDialogOpen}
+                isUploading={Boolean(platformDetailPage?.isUploadingPlatformImage)}
+                successMessage={platformDetailPage?.platformImageUploadMessage}
+                errorMessage={platformDetailPage?.platformImageUploadError}
+                onClose={() => setIsImageUploadStatusDialogOpen(false)}
+              />
               <ImagePrivacyNotice
                 isOpen={isImagePrivacyDialogOpen}
                 onCancel={() => setIsImagePrivacyDialogOpen(false)}
@@ -190,18 +199,12 @@ function LibraryPlatformDetailView({
                 onChange={(event) => {
                   const imageFile = event.target.files?.[0] || null;
                   if (imageFile) {
+                    setIsImageUploadStatusDialogOpen(true);
                     platformDetailPage?.uploadPlatformImage(imageFile);
                     event.target.value = "";
                   }
                 }}
               />
-              {platformDetailPage?.isUploadingPlatformImage ? <ProgressBar label="Envoi de l'image" /> : null}
-              {platformDetailPage?.platformImageUploadError ? (
-                <p className="error">{platformDetailPage.platformImageUploadError}</p>
-              ) : null}
-              {platformDetailPage?.platformImageUploadMessage ? (
-                <p className="success">{platformDetailPage.platformImageUploadMessage}</p>
-              ) : null}
             </form>
           ) : null}
         </section>

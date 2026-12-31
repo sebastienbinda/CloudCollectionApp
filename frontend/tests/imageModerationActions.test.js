@@ -36,3 +36,22 @@ test("les images de jeux demandent le type et l'image principale", () => {
   assert.equal(source.includes("value={moderation.gameFilter}"), true);
   assert.equal(source.includes("Supprimer l'image"), true);
 });
+
+test("les uploads utilisateur utilisent une modale persistante de statut", () => {
+  const gameSource = readFileSync(new URL("../src/components/GameDetailView.jsx", import.meta.url), "utf8");
+  const platformSource = readFileSync(
+    new URL("../src/components/LibraryPlatformDetailView.jsx", import.meta.url),
+    "utf8"
+  );
+  const dialogSource = readFileSync(
+    new URL("../src/components/ImageUploadStatusDialog.jsx", import.meta.url),
+    "utf8"
+  );
+
+  assert.equal(gameSource.includes("ImageUploadStatusDialog"), true);
+  assert.equal(platformSource.includes("ImageUploadStatusDialog"), true);
+  assert.equal(dialogSource.includes('role="dialog"'), true);
+  assert.equal(dialogSource.includes("Upload en cours..."), true);
+  assert.equal(dialogSource.includes("onClose"), true);
+  assert.equal(dialogSource.includes("disabled={isUploading}"), true);
+});

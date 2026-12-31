@@ -69,6 +69,36 @@
 .imagePrivacyDialog h2 { color: #166534; font-size: 1.15rem; margin: 0; }
 .imagePrivacyDialog p { margin: 0; }
 .imagePrivacyDialogActions { display: flex; flex-wrap: wrap; gap: .6rem; justify-content: flex-end; margin-top: .35rem; }
+.imageUploadStatusOverlay {
+  align-items: center;
+  background: rgba(15, 23, 42, .62);
+  display: flex;
+  inset: 0;
+  justify-content: center;
+  padding: 1rem;
+  position: fixed;
+  z-index: 1100;
+}
+.imageUploadStatusDialog {
+  background: #fff;
+  border: 1px solid #86efac;
+  border-radius: .75rem;
+  box-shadow: 0 1rem 3rem rgba(15, 23, 42, .25);
+  color: #14532d;
+  display: grid;
+  gap: .75rem;
+  max-width: 36rem;
+  padding: 1.25rem;
+  width: min(100%, 36rem);
+}
+.imageUploadStatusDialog.isError { border-color: #fca5a5; color: #991b1b; }
+.imageUploadStatusDialog h2 { color: #166534; font-size: 1.15rem; margin: 0; }
+.imageUploadStatusDialog.isError h2 { color: #991b1b; }
+.imageUploadStatusSuccess,
+.imageUploadStatusError { margin: 0; }
+.imageUploadStatusSuccess { color: #166534; }
+.imageUploadStatusError { color: #b91c1c; }
+.imageUploadStatusActions { display: flex; justify-content: flex-end; margin-top: .25rem; }
 .gameImageUploadButton {
   align-items: center;
   background: #2563eb;
