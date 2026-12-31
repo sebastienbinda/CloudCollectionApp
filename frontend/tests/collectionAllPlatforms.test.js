@@ -114,4 +114,6 @@ test("expose une entree collection globale dans les listes de plateformes", () =
   assert.equal(libraryStyleSource.includes("display: block"), true);
   assert.equal(switchSource.includes("Boolean(props.selectedPlatform)"), true);
   assert.equal(navigationSource.includes('url.pathname = "/collection"'), true);
+  assert.equal(navigationSource.includes("openLibraryGamePlatform: (platformId) =>"), true);
+  assert.equal(navigationSource.includes("    openLibraryGamePlatform,\n"), false);
 });
