@@ -55,3 +55,10 @@ test("les uploads utilisateur utilisent une modale persistante de statut", () =>
   assert.equal(dialogSource.includes("onClose"), true);
   assert.equal(dialogSource.includes("disabled={isUploading}"), true);
 });
+
+test("la connexion en cours n'est pas affichee comme une session deja active", () => {
+  const source = readFileSync(new URL("../src/components/AuthView.jsx", import.meta.url), "utf8");
+
+  assert.equal(source.includes("!isSubmitting && isRequestedUserAlreadyConnected"), true);
+  assert.equal(source.includes("!isSubmitting && isAuthenticated"), true);
+});
