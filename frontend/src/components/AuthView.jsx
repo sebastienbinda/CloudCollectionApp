@@ -244,7 +244,9 @@ function AuthView({
     activeNavigationKey: "login",
   };
 
-  if (!isSubmitting && isRequestedUserAlreadyConnected) {
+  const canDisplayActiveSession = !isSubmitting && !error && !message;
+
+  if (canDisplayActiveSession && isRequestedUserAlreadyConnected) {
     return (
       <PageLayout
         shellClassName="container authContainer"
@@ -266,7 +268,7 @@ function AuthView({
     );
   }
 
-  if (!isSubmitting && isAuthenticated) {
+  if (canDisplayActiveSession && isAuthenticated) {
     const requestedAccountText = requestedLoginEmail
       ? `Le lien concerne le compte ${requestedLoginEmail}.`
       : "Vous pouvez fermer la session courante pour utiliser un autre compte.";
