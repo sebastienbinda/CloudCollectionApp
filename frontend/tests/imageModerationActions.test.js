@@ -59,6 +59,13 @@ test("les uploads utilisateur utilisent une modale persistante de statut", () =>
 test("la connexion en cours n'est pas affichee comme une session deja active", () => {
   const source = readFileSync(new URL("../src/components/AuthView.jsx", import.meta.url), "utf8");
 
-  assert.equal(source.includes("!isSubmitting && isRequestedUserAlreadyConnected"), true);
-  assert.equal(source.includes("!isSubmitting && isAuthenticated"), true);
+  assert.equal(
+    source.includes("const canDisplayActiveSession = !isSubmitting && !error && !message;"),
+    true
+  );
+  assert.equal(
+    source.includes("canDisplayActiveSession && isRequestedUserAlreadyConnected"),
+    true
+  );
+  assert.equal(source.includes("canDisplayActiveSession && isAuthenticated"), true);
 });
