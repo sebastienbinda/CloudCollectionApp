@@ -13,6 +13,7 @@
  * Description : hook React pilotant l'onboarding d'import de collection utilisateur.
  */
 import { useCallback, useMemo, useRef, useState } from "react";
+import AuthApi from "../../services/AuthApi";
 import UserCollectionApi from "../../services/UserCollectionApi";
 import getUserCollectionErrorMessage from "./userCollectionImportMessages";
 import updatedLayoutValue from "./importLayoutState";
